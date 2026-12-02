@@ -1195,3 +1195,93 @@ section[id] {
     clip: rect(0 0 0 0);
   }
 }
+
+/* ── Share ticket dialog ───────────────────────────────────────── */
+.ticket-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0b0b0b;
+  color: #fff;
+  overflow: clip; /* never scrolls: the blurred backdrop overhangs its edges */
+}
+
+.ticket-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.ticket-dialog-bg {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  max-width: none;
+  height: 120%;
+  object-fit: cover;
+  filter: blur(60px) brightness(0.45);
+}
+
+.ticket-dialog-body {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+  height: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.5rem);
+}
+
+.ticket-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.ticket-controls {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(18 18 18 / 0.92);
+  backdrop-filter: blur(20px);
+}
+
+.ticket-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ticket-actions > :first-child {
+  flex: 1;
+}
+
+@media (min-width: 64rem) {
+  .ticket-controls {
+    grid-template-columns: auto auto auto minmax(12rem, 1fr) auto;
+    align-items: end;
+    padding: 1rem 1.25rem;
+  }
+
+  .ticket-actions > :first-child {
+    flex: none;
+  }
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .ticket-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ticket-line,
+  .ticket-actions {
+    grid-column: 1 / -1;
+  }
+}

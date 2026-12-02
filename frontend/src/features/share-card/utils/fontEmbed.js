@@ -7,17 +7,17 @@
  * and throws SecurityError on the cross-origin Google Fonts sheet, so
  * we build the CSS ourselves and hand it over via `fontEmbedCSS`.
  *
- * Only the faces the card actually uses, latin subset only:
- *   Playfair Display 700 + 400 italic — title, caption, back monogram
- *   DM Mono 400/500                   — metadata, serial
- *   Epilogue 800                      — wordmark, stamps
+ * Only the faces the ticket actually uses, latin subset only:
+ *   League Gothic            — title, credits, seat, fields
+ *   Inter 500/600            — labels, your line
+ *   Epilogue 900 italic      — the CinemaScope wordmark
  */
 
 const FONT_CSS_URL =
   "https://fonts.googleapis.com/css2" +
-  "?family=DM+Mono:wght@400;500" +
-  "&family=Epilogue:wght@800" +
-  "&family=Playfair+Display:ital,wght@0,700;1,400" +
+  "?family=Epilogue:ital,wght@1,900" +
+  "&family=Inter:wght@500;600" +
+  "&family=League+Gothic" +
   "&display=swap";
 
 /** Keep only the `/* latin *\/` blocks — the app is latin-subset already. */

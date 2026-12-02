@@ -1,10 +1,9 @@
 import { Suspense, lazy, useState } from "react";
 import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
 
-// The whole share-card experience (modal, html-to-image, and — one
-// level deeper — three.js) stays out of the FilmPage chunk until the
-// user actually opens it.
-const ShareCardModal = lazy(() => import("./ShareCardModal"));
+// The ticket dialog and html-to-image stay out of the film page's chunk
+// until someone opens them.
+const ShareCardModal = lazy(() => import("./TicketShareModal"));
 
 /** Minimal overlay spinner while the modal chunk streams in. */
 const ModalLoading = () => (
