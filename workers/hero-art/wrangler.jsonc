@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "cinemascope-hero-art",
+  "account_id": "95b31b46663fa84d2e04b59f0b9e3fda",
+  "main": "src/index.js",
+  "compatibility_date": "2026-05-01",
+
+  // Cron only: nothing to call from the internet.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Once a day, spread over an hour. Each run judges one film, which keeps it
+  // inside the free plan's 10 ms CPU and 50 subrequests per run. Runs with
+  // nothing new to judge stop straight away.
+  "triggers": { "crons": ["*/5 5 * * *"] },
+
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [
+    { "binding": "HERO_ART", "id": "22ce9b1dd2e344b687ce04174e77b463" }
+  ],
+  "observability": { "enabled": true }
+}

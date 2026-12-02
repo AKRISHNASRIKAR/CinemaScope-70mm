@@ -256,3 +256,19 @@ src/
 - **Navbar Height Calculation:** The `Navbar` component measures its actual DOM height on mount and exposes it globally via the CSS custom property `--navbar-height` on the `:root` element. This guarantees perfect offsets for fixed elements like the `BackButton` and sticky filter tabs across all responsive breakpoints.
 - **Accessibility & Motion:** All interactive elements feature a clear `focus-visible` gold outline. The application respects system accessibility settings globally via a `@media (prefers-reduced-motion: reduce)` rule that disables all CSS transitions and animations when requested by the user.
 - **Future Improvements:** For a comprehensive list of planned frontend enhancements, low-effort high-impact tasks, and accessibility goals, see the living suggestions document at [docs/implement.md](./docs/implement.md).
+
+---
+
+## Hero Artwork
+
+Which still a film leads with (home hero and film page hero), first match wins:
+
+1. **Hand picks** — `HERO_ART` in `frontend/src/lib/constants/index.js`. Use the dev-only artwork picker on the home page (arrows + Copy) to choose.
+2. **Daily AI choice** — `workers/hero-art/` is a separate cron Worker (05:00–06:00 UTC, one film per run). Two Workers AI vision models score each film's textless stills; the result is stored in KV and served at `/api/hero-art` by `functions/api/hero-art.js`.
+3. **On-device check** — `frontend/src/lib/heroArt.js` scores thumbnails in the browser for films the job hasn't reached.
+
+Films whose best art isn't strong are left out of the home hero. Choices are remembered in localStorage.
+
+**Cost:** about 70 Workers AI neurons per film; the free allocation is 10,000 a day and the free plan errors instead of billing past it. Runs sit close to the free plan's 10 ms CPU limit, so the job marks each attempt first and a run that is cut short only delays that film by a day.
+
+**Deploy the job:** `cd workers/hero-art && npx wrangler deploy` (it is not part of the Pages build). Tests: `node --test workers/hero-art/test.mjs`.

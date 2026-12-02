@@ -47,6 +47,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
+        // The daily hero-art choices, from the deployed site. Without a
+        // deployed origin the page just checks art on the device.
+        ...(remoteProxy && {
+          "/api/hero-art": { target: remoteProxy.origin, changeOrigin: true },
+        }),
         "/api/tmdb": {
           target: remoteProxy ? remoteProxy.origin : "https://api.themoviedb.org",
           changeOrigin: true,

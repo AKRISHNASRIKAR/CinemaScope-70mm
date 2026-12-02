@@ -10,3 +10,8 @@ pages_build_output_dir = "frontend/dist"
 VITE_SUPABASE_URL = "https://jdcwheqgijtzfbxxvnjx.supabase.co"
 VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkY3doZXFnaWp0emZieHh2bmp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MjY5MzMsImV4cCI6MjA5NjQwMjkzM30.LLlSnQI5yTS41KZOC-BIyUbtnuOyfOw1ri7-XcxbDQg"
 VITE_GITHUB_URL = "https://github.com/AKRISHNASRIKAR"
+
+# Hero stills chosen by workers/hero-art, read by functions/api/hero-art.js.
+[[kv_namespaces]]
+binding = "HERO_ART"
+id = "22ce9b1dd2e344b687ce04174e77b463"
