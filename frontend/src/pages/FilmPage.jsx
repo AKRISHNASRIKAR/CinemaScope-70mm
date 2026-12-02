@@ -19,6 +19,7 @@ import { useRegion } from "@/hooks/useRegion";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { parallelFetcher } from "@/lib/api/fetcher";
 import { backdropUrl, posterUrl } from "@/lib/utils/tmdbImage";
+import Pinned from "@/components/ui/Pinned";
 
 const toIsoDuration = (minutes) => {
   if (!minutes) return undefined;
@@ -92,7 +93,9 @@ const FilmContent = ({ id }) => {
       <FilmSEO film={film} />
       <PageAmbient src={posterUrl(film.poster_path, "w154")} />
 
-      <FilmHero film={film} certification={certification} />
+      <Pinned>
+        <FilmHero film={film} certification={certification} />
+      </Pinned>
 
       <div className="page-container" style={{ paddingTop: "clamp(1.5rem, 2.6vw, 2.25rem)", paddingBottom: "clamp(1.75rem, 3vw, 2.75rem)" }}>
         <div className="film-story">

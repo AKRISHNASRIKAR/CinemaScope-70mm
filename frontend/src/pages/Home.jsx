@@ -20,6 +20,7 @@ import { BandSkeleton, BentoSkeleton, HomeHeroSkeleton, PosterRowSkeleton, Still
 import { useHeroFilms } from "@/hooks/useHeroFilms";
 import { loadSharedArt } from "@/lib/heroArt";
 import { useSession } from "@/hooks/useSession";
+import Pinned from "@/components/ui/Pinned";
 
 const EMPTY_MOVIES = [];
 
@@ -135,11 +136,13 @@ const Home = () => {
         jsonLd={jsonLd}
       />
 
-      <ErrorBoundary>
-        <Suspense fallback={<HomeHeroSkeleton />}>
-          <OpeningNightSection />
-        </Suspense>
-      </ErrorBoundary>
+      <Pinned>
+        <ErrorBoundary>
+          <Suspense fallback={<HomeHeroSkeleton />}>
+            <OpeningNightSection />
+          </Suspense>
+        </ErrorBoundary>
+      </Pinned>
 
       {/* Below the hero: cream and dark take turns. Each section loads on its own. */}
       <ErrorBoundary>

@@ -1234,6 +1234,20 @@ section[id] {
   --nav-edge-x: clamp(0.75rem, 2.4vw, 1.75rem);
 }
 
+/* The logo pill slides up out of view while scrolling down, and back down on
+   the way up (Navbar). The menu beside it stays. */
+.nav-brand {
+  transition:
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 220ms ease,
+    background-color 200ms ease;
+}
+
+.nav-brand.is-hidden {
+  transform: translateY(calc(-100% - var(--nav-edge-y) - 0.5rem));
+  opacity: 0;
+}
+
 /* The back arrow inside the logo pill: small, but a comfortable target. */
 .back-button {
   width: 2.3rem;

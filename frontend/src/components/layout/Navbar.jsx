@@ -60,6 +60,9 @@ const IconButton = ({ label, onClick, children, ...rest }) => (
   </button>
 );
 
+const TOP_ZONE_PX = 64;
+const JITTER_PX = 6;
+
 const Header = () => {
   const { user, isAuthenticated } = useSession();
   const navigate = useNavigate();
@@ -71,6 +74,7 @@ const Header = () => {
   const listId = "nav-search-suggestions";
   const showSuggestions = searchOpen && suggestions.ready;
   const optionCount = suggestions.items.length + (suggestions.items.length ? 1 : 0);
+  const [brandHidden, setBrandHidden] = useState(false);
   const headerRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -84,6 +88,32 @@ const Header = () => {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
+
+  /* The logo pill hides while you scroll down and comes back as soon as you
+     scroll up (or reach the top). Small jitters are ignored. */
+  useEffect(() => {
+    let last = window.scrollY;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const y = Math.max(0, window.scrollY);
+      if (y < TOP_ZONE_PX) setBrandHidden(false);
+      else if (Math.abs(y - last) >= JITTER_PX) setBrandHidden(y > last);
+      else return;
+      last = y;
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // A new page starts with the logo showing.
+  useEffect(() => setBrandHidden(false), [pathname]);
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -139,19 +169,20 @@ const Header = () => {
   const glass = "bg-black/45 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)]";
 
   return (
-    /* The logo sits at the top of the page and scrolls away with the hero;
-       the menu on the right stays in view. --navbar-height still measures it, for page tops. */
+    /* Fixed at the top. The menu on the right always shows; the logo pill
+       slides away while scrolling down and back on the way up. */
     <header
       ref={headerRef}
-      className="pointer-events-none absolute inset-x-0 top-0 z-50"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50"
       style={{ padding: "var(--nav-edge-y) var(--nav-edge-x)" }}
     >
       <nav aria-label="Main" className="flex items-center justify-between" style={{ gap: "0.75rem" }}>
         {/* Every page but home leads with a back arrow; on phones the pill gives way to an open search. */}
         <div
-          className={`pointer-events-auto flex flex-shrink-0 items-center rounded-full ${showBack ? glass : "border border-transparent"} ${
+          className={`nav-brand pointer-events-auto flex flex-shrink-0 items-center rounded-full ${showBack ? glass : "border border-transparent"} ${
             searchOpen ? "max-sm:hidden" : ""
-          }`}
+          } ${brandHidden && !searchOpen ? "is-hidden" : ""}`}
+          inert={brandHidden && !searchOpen ? "" : undefined}
           style={{ height: "2.9rem", gap: "0.2rem", padding: showBack ? "0 var(--nav-logo-pad, 0.85rem) 0 0.3rem" : "0 var(--nav-logo-pad, 0.85rem)" }}
         >
           {showBack && (
@@ -165,10 +196,7 @@ const Header = () => {
           </Link>
         </div>
 
-        <div
-          className={`nav-menu pointer-events-auto fixed flex items-center rounded-full ${glass}`}
-          style={{ top: "var(--nav-edge-y)", right: "var(--nav-edge-x)", padding: "0.25rem", gap: "0.15rem" }}
-        >
+        <div className={`nav-menu pointer-events-auto relative ml-auto flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
           {searchOpen ? (
             <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
               <SearchRoundedIcon className="text-white/70" style={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
