@@ -7,7 +7,6 @@ import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import TitleLogo from "@/components/ui/TitleLogo";
 import { useFilmImages } from "@/hooks/useFilmImages";
 import { useMovieSearch } from "@/hooks/useMovieSearch";
@@ -448,7 +447,6 @@ const ComparePage = () => {
         description="Compare two films side by side: ratings, runtime, release, budget, box office, and the people who worked on both."
         canonicalPath={`/compare${searchParams.toString() ? `?${searchParams.toString()}` : ""}`}
       />
-      <BackButton fallbackRoute="/" />
 
       <h1 className="sr-only">{pageTitle}</h1>
       <section className="compare-hero relative" aria-label="The two films">

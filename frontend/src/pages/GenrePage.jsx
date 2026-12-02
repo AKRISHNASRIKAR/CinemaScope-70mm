@@ -8,7 +8,6 @@ import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageH
 import FilmBento from "@/components/sections/FilmBento";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import { bandHeading } from "@/components/ui/Band";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import Pagination from "@/components/ui/Pagination";
@@ -287,7 +286,6 @@ const GenrePage = () => {
         description={`Browse ${name.toLowerCase()} films on CinemaScope: what is in theaters now, the highest rated, and every ${name.toLowerCase()} film by popularity, rating or date.`}
         canonicalPath={`/genre/${genreId}`}
       />
-      <BackButton fallbackRoute="/" />
 
       <ErrorBoundary>
         <Suspense fallback={<CollageHeroSkeleton />}>

@@ -7,6 +7,7 @@ import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
 import SearchSuggestions from "@/components/layout/SearchSuggestions";
+import BackButton from "@/components/ui/BackButton";
 import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import { useSession } from "@/hooks/useSession";
 
@@ -156,16 +157,20 @@ const Header = () => {
       style={{ padding: "clamp(0.6rem, 1.4vw, 1rem) clamp(0.75rem, 2.4vw, 1.75rem)" }}
     >
       <nav aria-label="Main" className="flex items-center justify-between" style={{ gap: "0.75rem" }}>
+        <div className="flex min-w-0 items-center" style={{ gap: "var(--nav-gap, 0.5rem)" }}>
         <Link
           to="/"
           aria-label="CinemaScope home"
           className={`pointer-events-auto flex flex-shrink-0 items-center rounded-full transition-[background-color,border-color,box-shadow] duration-normal ${
             scrolled ? glass : "border border-transparent"
           }`}
-          style={{ height: "2.9rem", padding: "0 0.85rem" }}
+          style={{ height: "2.9rem", padding: "0 var(--nav-logo-pad, 0.85rem)" }}
         >
           <BrandMark />
         </Link>
+        {/* Every page but home can step back; on phones it gives way to an open search. */}
+        {pathname !== "/" && <BackButton className={searchOpen ? "max-sm:hidden" : ""} />}
+        </div>
 
         <div className={`pointer-events-auto relative flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
           {searchOpen ? (
@@ -215,7 +220,7 @@ const Header = () => {
                     className={`nav-item flex items-center rounded-full font-body font-medium transition-colors duration-fast ${
                       active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
                     }`}
-                    style={{ height: "2.35rem", padding: "0 0.95rem", gap: "0.4rem", fontSize: "0.88rem" }}
+                    style={{ height: "2.35rem", padding: "0 var(--nav-item-pad, 0.95rem)", gap: "0.4rem", fontSize: "0.88rem" }}
                   >
                     <Icon sx={{ fontSize: "1.15rem" }} />
                     <span className="hidden sm:inline">{label}</span>

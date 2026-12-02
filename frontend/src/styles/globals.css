@@ -1136,3 +1136,35 @@ section[id] {
   margin-top: clamp(0.9rem, 1.6vw, 1.25rem);
   max-width: 40rem;
 }
+
+/* ── Back button: the navbar's glass, a label people can read ─── */
+.back-button {
+  height: 2.9rem;
+  gap: 0.35rem;
+  padding: 0 1.05rem 0 0.8rem;
+  font-size: 0.88rem;
+}
+
+/* Phones: tighter navbar spacing, and the arrow alone (still a full-size
+   target, still announced as "Go back"). */
+@media (max-width: 26rem) {
+  :root {
+    --nav-logo-pad: 0.55rem;
+    --nav-item-pad: 0.7rem;
+    --nav-gap: 0.35rem;
+  }
+
+  .back-button {
+    width: 2.9rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .back-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}

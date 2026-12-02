@@ -47,7 +47,7 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen bg-base flex items-center justify-center relative overflow-hidden">
       <SEO title="Sign In" canonicalPath="/login" noIndex />
-      <BackButton fallbackRoute="/" />
+      <BackButton fallbackRoute="/" floating />
 
       {/* Animated grid background */}
       <div

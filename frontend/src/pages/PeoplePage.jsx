@@ -5,7 +5,6 @@ import useSWR from "swr";
 import Footer from "@/components/layout/Footer";
 import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import LazyImage from "@/components/ui/LazyImage";
 import Pagination from "@/components/ui/Pagination";
@@ -58,7 +57,6 @@ const PeoplePage = () => {
   return (
     <div className="min-h-screen bg-base text-white">
       <SEO title="People in focus" description="The people most looked up on CinemaScope this week." canonicalPath="/people" />
-      <BackButton fallbackRoute="/" />
       <ErrorBoundary>
         <Suspense fallback={<CollageHeroSkeleton />}>
           <PeopleHero />

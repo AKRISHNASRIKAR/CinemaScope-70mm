@@ -1,31 +1,26 @@
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 /**
- * Reusable BackButton component with cinematic styling.
- * Fixed position at left edge, outside center-container for easy access.
+ * BackButton — "← Back" in the navbar's frosted glass. It sits beside the
+ * logo in the navbar on every page but home; pages without a navbar (sign
+ * in) pass `floating` to pin it to the top left instead.
  */
-const BackButton = ({ fallbackRoute = "/", className = "" }) => {
+const BackButton = ({ fallbackRoute = "/", floating = false, className = "" }) => {
   const { goBack } = useBackNavigation(fallbackRoute);
 
   return (
     <button
       type="button"
       onClick={goBack}
-      className={`
-        fixed z-40 flex items-center justify-center
-        text-white/70 hover:text-white
-        transition-all duration-200 ease-in-out cursor-pointer
-        hover:-translate-x-1
-        ${className}
-      `}
-      style={{
-        top: "calc(var(--navbar-height, 4rem) + 16px)",
-        left: "clamp(0.75rem, 2vw, 1.5rem)",
-      }}
       aria-label="Go back"
+      className={`back-button group pointer-events-auto flex flex-shrink-0 items-center rounded-full border border-white/10 bg-black/45 font-body font-semibold text-white shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl transition-colors duration-fast hover:bg-black/65 cursor-pointer focus-ring ${
+        floating ? "fixed z-50" : ""
+      } ${className}`}
+      style={floating ? { top: "clamp(0.6rem, 1.4vw, 1rem)", left: "clamp(0.75rem, 2.4vw, 1.75rem)" } : undefined}
     >
-      <ChevronLeftIcon sx={{ fontSize: "clamp(32px, 4vw, 40px)" }} />
+      <ArrowBackRoundedIcon className="transition-transform duration-fast group-hover:-translate-x-0.5" sx={{ fontSize: "1.2rem" }} />
+      <span className="back-button-label">Back</span>
     </button>
   );
 };

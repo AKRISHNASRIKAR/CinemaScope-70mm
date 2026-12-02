@@ -6,7 +6,6 @@ import Footer from "@/components/layout/Footer";
 import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import Pagination from "@/components/ui/Pagination";
 import { StillGridSkeleton } from "@/components/ui/Skeletons";
@@ -68,7 +67,6 @@ const FilmListLayout = ({ title, note, seo, endpoint, detailFor, before, heroExt
   return (
     <div className="min-h-screen bg-base text-white">
       <SEO title={seo?.title ?? title} description={seo?.description ?? note} canonicalPath={seo?.path} />
-      <BackButton fallbackRoute="/" />
       <ErrorBoundary>
         <Suspense fallback={<CollageHeroSkeleton />}>
           <ListHero endpoint={endpoint} title={title} note={note} eyebrow={before}>

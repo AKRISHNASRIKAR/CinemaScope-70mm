@@ -12,7 +12,6 @@ import MoreLikeThis from "@/components/sections/film/MoreLikeThis";
 import WhereToWatch from "@/components/sections/film/WhereToWatch";
 import FilmActionCard from "@/components/sections/FilmActionCard";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import PageAmbient from "@/components/ui/PageAmbient";
 import { BandSkeleton, FilmDetailHeroSkeleton, PeopleWallSkeleton, StillGridSkeleton } from "@/components/ui/Skeletons";
@@ -140,10 +139,6 @@ const FilmPage = () => {
 
   return (
     <div className="relative isolate min-h-screen overflow-x-clip text-white">
-      <BackButton
-        fallbackRoute="/"
-        className="h-10 w-10 rounded-full border border-white/10 bg-black/35 backdrop-blur-md hover:bg-black/55"
-      />
       {/* Keyed so moving between films resets every section's own state */}
       <Section key={id} fallback={<FilmDetailHeroSkeleton />}>
         <FilmContent id={id} />

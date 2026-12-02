@@ -8,7 +8,6 @@ import Collaborators from "@/components/sections/person/Collaborators";
 import Filmography from "@/components/sections/person/Filmography";
 import PersonHero from "@/components/sections/person/PersonHero";
 import SEO from "@/components/seo/SEO";
-import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import PageAmbient from "@/components/ui/PageAmbient";
 import { PersonHeroSkeleton } from "@/components/ui/Skeletons";
@@ -97,10 +96,6 @@ const Person = () => {
 
   return (
     <div className="relative isolate flex min-h-screen flex-col overflow-x-clip text-white">
-      <BackButton
-        fallbackRoute="/"
-        className="h-10 w-10 rounded-full border border-white/10 bg-black/35 backdrop-blur-md hover:bg-black/55"
-      />
       <div className="flex-1">
         <ErrorBoundary key={person_id}>
           <Suspense fallback={<PersonHeroSkeleton />}>
