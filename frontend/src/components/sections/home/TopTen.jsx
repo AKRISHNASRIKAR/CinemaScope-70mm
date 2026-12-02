@@ -3,6 +3,7 @@ import useSWR from "swr";
 
 import Band from "@/components/ui/Band";
 import LazyImage from "@/components/ui/LazyImage";
+import BandLink from "@/components/ui/BandLink";
 import RowArrows from "@/components/ui/RowArrows";
 import { useRowScroll } from "@/hooks/useRowScroll";
 import { fetcher } from "@/lib/api/fetcher";
@@ -16,7 +17,7 @@ const TopTen = () => {
   if (!films.length) return null;
 
   return (
-    <Band id="top-ten" title="Top 10 this week" note="The films most people are looking up this week" action={<RowArrows row={row} label="the top ten" />}>
+    <Band id="top-ten" title="Top 10 this week" note="The films most people are looking up this week" action={<span className="flex items-center" style={{ gap: "0.75rem" }}><RowArrows row={row} label="the top ten" /><BandLink to="/trending" /></span>}>
       <ol ref={row.ref} className="top-ten scrollbar-hide">
         {films.map((film, index) => (
           <li key={film.id}>

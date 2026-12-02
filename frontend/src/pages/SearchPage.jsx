@@ -1,172 +1,402 @@
-import { useCallback, useEffect, useMemo, useRef, useState, Suspense } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
-import { fetcher } from "@/lib/api/fetcher";
-
-import SearchIcon from "@mui/icons-material/Search";
-import CloseIcon from "@mui/icons-material/Close";
-import SearchOffIcon from "@mui/icons-material/SearchOff";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
 
 import Footer from "@/components/layout/Footer";
-import ErrorBoundary from "@/components/ui/ErrorBoundary";
-import FilmCard from "@/components/ui/FilmCard";
-import PersonCard from "@/components/ui/PersonCard";
+import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
-import { FilmGridSkeleton } from "@/components/ui/Skeletons";
+import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import LazyImage from "@/components/ui/LazyImage";
+import Pagination from "@/components/ui/Pagination";
+import { StillGridSkeleton } from "@/components/ui/Skeletons";
+import TitleLogo from "@/components/ui/TitleLogo";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFilmImages } from "@/hooks/useFilmImages";
+import { useSession } from "@/hooks/useSession";
+import { useWatchlist } from "@/hooks/useWatchlist";
+import { fetcher, parallelFetcher } from "@/lib/api/fetcher";
+import { backdropUrl, profileUrl } from "@/lib/utils/tmdbImage";
 
-/* ── Search Results ─────────────────────────────── */
-const SearchResults = ({ term }) => {
-  const { data } = useSWR(term ? `/search/multi?query=${encodeURIComponent(term)}&page=1` : null, fetcher, { suspense: true });
+const TABS = [
+  { key: "all", label: "All" },
+  { key: "films", label: "Films" },
+  { key: "people", label: "People" },
+];
 
-  const { movies, people } = useMemo(() => ({
-    movies: (data?.results || []).filter((r) => r.media_type === "movie"),
-    people: (data?.results || []).filter((r) => r.media_type === "person"),
-  }), [data?.results]);
-  const totalResults = movies.length + people.length;
+const q = (term) => encodeURIComponent(term);
+const movieSearch = (term, page = 1) => `/search/movie?query=${q(term)}&include_adult=false&page=${page}`;
+const personSearch = (term, page = 1) => `/search/person?query=${q(term)}&include_adult=false&page=${page}`;
+const multiSearch = (term) => `/search/multi?query=${q(term)}&include_adult=false&page=1`;
+const year = (date) => date?.slice(0, 4);
+const runtime = (minutes) => (minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : null);
+const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("");
+const count = (n) => (n ?? 0).toLocaleString("en-US");
 
-  if (totalResults === 0 && term) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <SearchOffIcon sx={{ fontSize: "clamp(3rem, 6vw, 5rem)", color: "rgba(255,255,255,0.12)" }} />
-        <h2 className="font-display font-bold text-white/30 mt-4" style={{ fontSize: "clamp(1.1rem, 2vw, 1.5rem)" }}>No results found for &quot;{term}&quot;</h2>
-        <p className="font-body text-muted mt-2" style={{ fontSize: "clamp(0.7rem, 1.1vw, 0.85rem)" }}>Try a different search term</p>
+const sectionHeading = { fontSize: "clamp(1.5rem, 2.4vw, 1.9rem)", letterSpacing: "-0.035em" };
+
+const Pill = ({ isActive, children, ...rest }) => (
+  <button
+    type="button"
+    className={`inline-flex items-center rounded-full font-body transition-colors duration-fast cursor-pointer focus-ring ${
+      isActive ? "bg-white font-semibold text-black" : "bg-white/[0.07] font-medium text-white/90 hover:bg-white/15"
+    }`}
+    style={{ gap: "0.4rem", padding: "0.45rem 1rem", fontSize: "0.85rem" }}
+    {...rest}
+  >
+    {children}
+  </button>
+);
+
+/* ── Top result: a film ─────────────────────────────────────────── */
+const FilmTopResult = ({ film }) => {
+  const { data } = useSWR([`/movie/${film.id}`, `/movie/${film.id}/credits`], parallelFetcher);
+  const [details, credits] = data ?? [];
+  const { logo, isLoading } = useFilmImages(film, { logoOnly: true });
+  const { isAuthenticated } = useSession();
+  const { isInWatchlist, addToWatchlist, removeFromWatchlist } = useWatchlist({ enabled: isAuthenticated });
+  const saved = isAuthenticated && isInWatchlist?.(film.id);
+  const director = credits?.crew?.find((person) => person.job === "Director")?.name;
+  const meta = [year(film.release_date), director, runtime(details?.runtime), details?.genres?.slice(0, 2).map((genre) => genre.name).join(", ")].filter(Boolean);
+  const toggle = () =>
+    saved ? removeFromWatchlist(film.id) : addToWatchlist({ tmdb_id: film.id, title: film.title, poster_path: film.poster_path });
+
+  return (
+    <article className="search-top relative isolate overflow-hidden rounded-card bg-surface">
+      {film.backdrop_path && (
+        <img src={backdropUrl(film.backdrop_path, "w1280")} alt="" className="search-top-art" {...{ fetchpriority: "high" }} />
+      )}
+      <div className="search-top-shade" aria-hidden />
+      <div className="search-top-body">
+        <Link to={`/film/${film.id}`} className="block rounded-sm focus-ring" style={{ width: "min(100%, 24rem)" }} aria-label={film.title}>
+          <TitleLogo key={film.id} title={film.title} logo={logo} isLoading={isLoading} align="left" maxWidth="100%" maxHeight="clamp(4rem, 8vw, 7rem)" scale="clamp(10rem, 16vw, 15rem)" fallbackSize="clamp(1.8rem, 3.4vw, 2.75rem)" />
+        </Link>
+        <p className="font-body text-white/90" style={{ fontSize: "0.9rem", marginTop: "1rem" }}>{meta.join("  ·  ")}</p>
+        {film.vote_count > 0 && (
+          <p className="inline-flex items-center font-body font-semibold text-gold" style={{ gap: "0.15rem", fontSize: "0.95rem", marginTop: "0.4rem" }}>
+            <StarRoundedIcon sx={{ fontSize: "1.1rem" }} />
+            {film.vote_average.toFixed(1)}
+          </p>
+        )}
+        {film.overview && (
+          <p className="font-body text-white/85 line-clamp-3" style={{ fontSize: "0.95rem", lineHeight: 1.55, marginTop: "0.75rem", maxWidth: "34rem" }}>
+            {film.overview}
+          </p>
+        )}
+        <div className="flex flex-wrap" style={{ gap: "0.6rem", marginTop: "1.4rem" }}>
+          <Link to={`/film/${film.id}`} className="rounded-full bg-white font-body font-semibold text-black transition-colors duration-fast hover:bg-white/85 focus-ring" style={{ padding: "0.6rem 1.25rem", fontSize: "0.875rem" }}>
+            View film
+          </Link>
+          {isAuthenticated && (
+            <button type="button" onClick={toggle} aria-pressed={saved} className="rounded-full border border-white/20 bg-black/35 font-body font-semibold text-white backdrop-blur-md transition-colors duration-fast hover:bg-black/55 cursor-pointer focus-ring" style={{ padding: "0.6rem 1.25rem", fontSize: "0.875rem" }}>
+              {saved ? "✓ In your watchlist" : "+ Watchlist"}
+            </button>
+          )}
+        </div>
       </div>
+    </article>
+  );
+};
+
+/* ── Top result: a person ───────────────────────────────────────── */
+const PersonTopResult = ({ person }) => {
+  const known = (person.known_for ?? []).filter((item) => item.media_type === "movie" && item.backdrop_path).slice(0, 4);
+  return (
+    <article className="search-person relative isolate overflow-hidden rounded-card border border-white/10 bg-white/[0.04]">
+      <Link to={`/person/${person.id}`} className="search-person-photo media-fill block rounded-card bg-white/10 focus-ring" aria-label={person.name}>
+        {person.profile_path ? (
+          <LazyImage src={profileUrl(person.profile_path, "h632")} alt="" fallbackType="person" eager className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex items-center justify-center font-wordmark font-black text-white/40" style={{ fontSize: "3rem" }}>{initials(person.name)}</span>
+        )}
+      </Link>
+      <div className="min-w-0">
+        <h2 className="font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(1.9rem, 3.6vw, 2.9rem)", letterSpacing: "-0.045em", lineHeight: 0.95 }}>{person.name}</h2>
+        <p className="font-body text-white/80" style={{ fontSize: "0.9rem", marginTop: "0.5rem" }}>{person.known_for_department}</p>
+        {known.length > 0 && (
+          <>
+            <p className="font-body font-semibold text-white/65" style={{ fontSize: "0.8rem", marginTop: "1.5rem", marginBottom: "0.6rem" }}>Known for</p>
+            <ul className="search-known">
+              {known.map((film) => (
+                <li key={film.id}>
+                  <Link to={`/film/${film.id}`} className="group block rounded-card focus-ring">
+                    <span className="media-fill block rounded-card bg-white/10" style={{ aspectRatio: "16 / 9" }}>
+                      <LazyImage src={backdropUrl(film.backdrop_path, "w300")} alt="" fallbackType="backdrop" className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-[1.05]" />
+                    </span>
+                    <span className="block truncate font-body font-medium text-white/90" style={{ fontSize: "0.8rem", marginTop: "0.4rem" }}>{film.title}</span>
+                    <span className="block font-body text-white/55" style={{ fontSize: "0.75rem" }}>{year(film.release_date)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <Link to={`/person/${person.id}`} className="inline-block rounded-full bg-white font-body font-semibold text-black transition-colors duration-fast hover:bg-white/85 focus-ring" style={{ padding: "0.6rem 1.25rem", fontSize: "0.875rem", marginTop: "1.5rem" }}>
+          View profile
+        </Link>
+      </div>
+    </article>
+  );
+};
+
+const PersonTile = ({ person, size = "4.5rem" }) => (
+  <Link to={`/person/${person.id}`} className="group flex items-center rounded-card focus-ring" style={{ gap: "0.85rem" }}>
+    <span className="media-fill block flex-shrink-0 rounded-full bg-white/10" style={{ width: size, height: size }}>
+      {person.profile_path ? (
+        <LazyImage src={profileUrl(person.profile_path, "w185")} alt="" fallbackType="person" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex items-center justify-center font-wordmark font-black text-white/45" style={{ fontSize: `calc(${size} * 0.32)` }}>{initials(person.name)}</span>
+      )}
+    </span>
+    <span className="min-w-0">
+      <span className="block truncate font-body font-semibold text-white group-hover:text-gold" style={{ fontSize: "0.92rem" }}>{person.name}</span>
+      <span className="block truncate font-body text-white/60" style={{ fontSize: "0.78rem" }}>{person.known_for_department}</span>
+    </span>
+  </Link>
+);
+
+const SectionHead = ({ title, total, onAll, allLabel }) => (
+  <div className="flex items-baseline justify-between" style={{ gap: "1rem", marginBottom: "1.25rem" }}>
+    <h2 className="font-wordmark font-black text-white" style={sectionHeading}>
+      {title} <span className="font-body font-normal text-white/50" style={{ fontSize: "0.9rem", letterSpacing: 0 }}>{count(total)}</span>
+    </h2>
+    {onAll && (
+      <button type="button" onClick={onAll} className="rounded-full bg-white/10 font-body font-semibold text-white transition-colors duration-fast hover:bg-white/20 cursor-pointer focus-ring" style={{ padding: "0.45rem 1rem", fontSize: "0.82rem" }}>
+        {allLabel}
+      </button>
+    )}
+  </div>
+);
+
+/* ── All: top result, then films, then people ───────────────────── */
+const AllResults = ({ term, onTab }) => {
+  const { data } = useSWR([multiSearch(term), movieSearch(term), personSearch(term)], parallelFetcher, { suspense: true });
+  const [multi, movies, people] = data;
+  const top = (multi?.results ?? []).find((item) => item.media_type === "movie" || item.media_type === "person");
+  const films = (movies?.results ?? []).filter((film) => film.id !== top?.id);
+  const withArt = films.filter((film) => film.backdrop_path).slice(0, 3);
+  const more = films.filter((film) => !withArt.includes(film)).slice(0, 6);
+  const persons = (people?.results ?? []).filter((person) => person.id !== top?.id).slice(0, 8);
+
+  const peopleSection = persons.length > 0 && (
+
+        <section aria-label="People">
+          <SectionHead title="People" total={people.total_results} onAll={() => onTab("people")} allLabel="All people" />
+          {top?.media_type === "person" ? (
+            /* A person leads: the other people get the same weight, as photo cards. */
+            <ul className="search-people-cards">
+              {persons.filter((person) => person.profile_path).slice(0, 5).map((person) => (
+                <li key={person.id} className="min-w-0">
+                  <Link to={`/person/${person.id}`} className="group relative block overflow-hidden rounded-card bg-white/10 focus-ring" style={{ aspectRatio: "4 / 5" }}>
+                    <LazyImage src={profileUrl(person.profile_path, "h632")} alt="" fallbackType="person" className="absolute inset-0 h-full w-full object-cover transition-transform duration-slow group-hover:scale-[1.04]" />
+                    <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 55%, rgba(0,0,0,0.85) 100%)" }} />
+                    <span className="absolute inset-x-0 bottom-0" style={{ padding: "0.85rem 0.9rem" }}>
+                      <span className="block truncate font-body font-semibold text-white" style={{ fontSize: "0.95rem" }}>{person.name}</span>
+                      <span className="block truncate font-body text-white/80" style={{ fontSize: "0.78rem" }}>{person.known_for_department}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="search-people">
+              {persons.map((person) => (
+                <li key={person.id} className="min-w-0"><PersonTile person={person} /></li>
+              ))}
+            </ul>
+          )}
+        </section>
+  );
+
+  if (!top && !films.length && !persons.length) {
+    return (
+      <p className="font-body text-white/75" style={{ fontSize: "1.05rem", padding: "3rem 0" }}>
+        No films or people match “{term}”. Check the spelling, or try fewer words.
+      </p>
     );
   }
 
   return (
+    <div className="flex flex-col" style={{ gap: "clamp(2.5rem, 5vw, 3.75rem)" }}>
+      {top && (
+        <section aria-label="Top result">
+          <p className="font-body font-semibold text-white/60" style={{ fontSize: "0.8rem", marginBottom: "0.75rem" }}>Top result</p>
+          {top.media_type === "movie" ? <FilmTopResult film={top} /> : <PersonTopResult person={top} />}
+        </section>
+      )}
+
+      {top?.media_type === "person" && peopleSection}
+
+      {films.length > 0 && (
+        <section aria-label="Films">
+          <SectionHead title="Films" total={movies.total_results} onAll={() => onTab("films")} allLabel="All films" />
+          <div className="search-films">
+            <div className="search-films-cards">
+              {withArt.map((film) => (
+                <FilmStillCard key={film.id} film={film} />
+              ))}
+            </div>
+            {more.length > 0 && (
+              <div>
+                <p className="font-body font-semibold text-white/60" style={{ fontSize: "0.8rem", marginBottom: "0.4rem" }}>More matches</p>
+                <ul>
+                  {more.map((film) => (
+                    <li key={film.id} className="border-b border-white/[0.07]">
+                      <Link to={`/film/${film.id}`} className="flex items-baseline justify-between rounded-sm font-body hover:text-gold focus-ring" style={{ gap: "1rem", padding: "0.6rem 0", fontSize: "0.9rem" }}>
+                        <span className="truncate">{film.title}</span>
+                        <span className="flex-shrink-0 text-white/50" style={{ fontSize: "0.82rem" }}>{year(film.release_date)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {top?.media_type !== "person" && peopleSection}
+
+      <p className="font-body text-white/45" style={{ fontSize: "0.78rem" }}>TV shows are left out: CinemaScope is films only.</p>
+    </div>
+  );
+};
+
+/* ── Films or people, a page at a time ──────────────────────────── */
+const ListResults = ({ term, type, page, onPage }) => {
+  const { data } = useSWR(type === "films" ? movieSearch(term, page) : personSearch(term, page), fetcher, { suspense: true });
+  const results = data?.results ?? [];
+  if (!results.length) return <p className="font-body text-white/75" style={{ fontSize: "1.05rem", padding: "3rem 0" }}>No {type} match “{term}”.</p>;
+  return (
     <>
-      <div style={{ marginBottom: "clamp(1.5rem, 3vh, 2rem)" }} aria-live="polite">
-        <h1 className="font-display font-bold text-white" style={{ fontSize: "clamp(1.3rem, 2.5vw, 2rem)" }}>Results for &quot;{term}&quot;</h1>
-        <p className="font-body text-muted mt-1" style={{ fontSize: "clamp(0.65rem, 1vw, 0.8rem)" }}>{totalResults} result{totalResults !== 1 ? "s" : ""} found</p>
+      {type === "films" ? (
+        <div className="band-grid" style={{ padding: 0 }}>
+          {results.map((film) => <FilmStillCard key={film.id} film={film} />)}
+        </div>
+      ) : (
+        <ul className="search-people">
+          {results.map((person) => <li key={person.id} className="min-w-0"><PersonTile person={person} /></li>)}
+        </ul>
+      )}
+      <div style={{ marginTop: "clamp(2rem, 3.5vw, 2.75rem)" }}>
+        <Pagination page={page} totalPages={data?.total_pages ?? 1} onChange={onPage} label={`Pages of ${type}`} />
       </div>
-
-      {movies.length > 0 && (
-        <section aria-labelledby="search-movies-heading" style={{ marginBottom: "clamp(2.5rem, 5vh, 4rem)" }}>
-          <h2 id="search-movies-heading" className="font-display font-bold text-white/80" style={{ fontSize: "clamp(1rem, 1.8vw, 1.4rem)", marginBottom: "clamp(1rem, 2vh, 1.5rem)" }}>Movies</h2>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" style={{ gap: "clamp(0.75rem, 2vw, 1.25rem)" }}>
-            {movies.map((m) => (
-              <li key={m.id}>
-                <FilmCard
-                  film={m}
-                  subtitle={[m.release_date?.slice(0, 4), m.vote_average > 0 ? `Rating ${m.vote_average.toFixed(1)}` : null].filter(Boolean).join(" · ")}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {people.length > 0 && (
-        <section aria-labelledby="search-people-heading" style={{ marginBottom: "clamp(2.5rem, 5vh, 4rem)" }}>
-          <h2 id="search-people-heading" className="font-display font-bold text-white/80" style={{ fontSize: "clamp(1rem, 1.8vw, 1.4rem)", marginBottom: "clamp(1rem, 2vh, 1.5rem)" }}>People</h2>
-          <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 justify-items-center transition-all duration-slow overflow-hidden" style={{ gap: "clamp(1rem,2vw,1.5rem)" }}>
-            {people.map((p, i) => (
-              <li key={p.id} className="w-full">
-                <PersonCard person={p} subtitle={p.known_for_department} index={i} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </>
   );
 };
 
-/* ── Search Page ───────────────────────────────────────── */
+/* Counts for the tabs; they appear once known. */
+const TabCounts = ({ term, children }) => {
+  const { data } = useSWR(term ? [movieSearch(term), personSearch(term)] : null, parallelFetcher);
+  return children(data ? { films: data[0]?.total_results, people: data[1]?.total_results } : {});
+};
+
+/* ── Page ───────────────────────────────────────────────────────── */
 const SearchPage = () => {
   const { query: routeQuery } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const inputRef = useRef(null);
+  const term = (routeQuery?.replace(/-/g, " ") || params.get("q") || "").trim();
+  const type = TABS.some((tab) => tab.key === params.get("type")) ? params.get("type") : "all";
+  const page = Math.max(1, Number(params.get("page")) || 1);
 
-  const initialQ = routeQuery?.replace(/-/g, " ") || searchParams.get("q") || "";
+  const [input, setInput] = useState(term);
+  const debounced = useDebouncedValue(input, 400);
 
-  const [inputValue, setInputValue] = useState(initialQ);
-  const [searchTerm, setSearchTerm] = useState(initialQ);
-  const debouncedInput = useDebouncedValue(inputValue, 500);
+  const update = (changes, { replace = false } = {}) => {
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value && !(key === "type" && value === "all") && !(key === "page" && value === 1)) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace });
+  };
 
+  // Typing searches as you go; each pause replaces the URL rather than adding history.
   useEffect(() => {
-    const next = debouncedInput.trim();
-    setSearchTerm(next);
-    setSearchParams(next ? { q: next } : {}, { replace: true });
-  }, [debouncedInput, setSearchParams]);
+    const next = debounced.trim();
+    if (next !== term) update({ q: next, page: 1 }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
 
-  const handleInputChange = useCallback((val) => {
-    setInputValue(val);
-  }, []);
-
-  const handleSubmit = useCallback((e) => {
-    e.preventDefault();
-    const next = inputValue.trim();
-    if (!next) return;
-    setSearchTerm(next);
-    setSearchParams({ q: next });
-  }, [inputValue, setSearchParams]);
-
-  const clearSearch = useCallback(() => {
-    setInputValue("");
-    setSearchTerm("");
-    setSearchParams({});
+  const submit = (event) => {
+    event.preventDefault();
+    update({ q: input.trim(), page: 1 });
+  };
+  const clear = () => {
+    setInput("");
+    update({ q: "", page: 1, type: "all" }, { replace: true });
     inputRef.current?.focus();
-  }, [setSearchParams]);
-
-  const handleKeyDown = useCallback((e) => {
-    if (e.key === "Escape") clearSearch();
-  }, [clearSearch]);
+  };
+  const onTab = (key) => {
+    update({ type: key, page: 1 });
+    window.scrollTo({ top: 0 });
+  };
+  const onPage = (next) => {
+    update({ page: next });
+    window.scrollTo({ top: 0 });
+  };
 
   return (
-    <div className="min-h-screen bg-base text-white flex flex-col">
+    <div className="min-h-screen bg-base text-white">
       <SEO
-        title={searchTerm ? `Search results for ${searchTerm}` : "Search"}
-        description={
-          searchTerm
-            ? `Search CinemaScope for films, actors, and directors matching ${searchTerm}.`
-            : "Search CinemaScope for films, actors, directors, and cinematic recommendations."
-        }
-        canonicalPath={searchTerm ? `/search?q=${encodeURIComponent(searchTerm)}` : "/search"}
+        title={term ? `“${term}”` : "Search"}
+        description={term ? `Films and people matching ${term} on CinemaScope.` : "Search CinemaScope for films and the people who make them."}
+        canonicalPath={term ? `/search?q=${q(term)}` : "/search"}
+        noIndex={Boolean(term)}
       />
-      <div className="flex-1" style={{ paddingTop: "clamp(5rem, 10vh, 7rem)" }}>
-        <div className="center-container">
+      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(1.5rem, 3vw, 2.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+        <form role="search" onSubmit={submit} className="relative flex items-center">
+          <SearchRoundedIcon className="pointer-events-none absolute text-white/60" sx={{ left: "1.4rem", fontSize: "1.5rem" }} />
+          <input
+            ref={inputRef}
+            type="search"
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => event.key === "Escape" && clear()}
+            placeholder="Search films and people"
+            aria-label="Search films and people"
+            autoFocus={!term}
+            className="search-input w-full rounded-full border border-white/15 bg-white/[0.06] font-body font-medium text-white outline-none transition-colors duration-fast placeholder:text-white/45 focus:border-white/40"
+          />
+          {input && (
+            <button type="button" onClick={clear} className="absolute flex items-center rounded-full font-body font-semibold text-white/70 hover:text-white cursor-pointer focus-ring" style={{ right: "1rem", gap: "0.25rem", padding: "0.4rem 0.6rem", fontSize: "0.82rem" }}>
+              <CloseRoundedIcon sx={{ fontSize: "1.1rem" }} />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
+        </form>
 
-          <form
-            role="search"
-            onSubmit={handleSubmit}
-            className="max-w-2xl mx-auto"
-            style={{ marginBottom: "clamp(2rem, 4vh, 3rem)" }}
-          >
-            <div className="relative flex items-center">
-              <SearchIcon sx={{ fontSize: "clamp(1.1rem, 1.8vw, 1.4rem)" }} className="absolute text-white/30 left-4" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={inputValue}
-                onChange={(e) => handleInputChange(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Search films, actors, directors..."
-                aria-label="Search films, actors, and directors"
-                className="w-full bg-surface border border-white/10 focus:border-gold/50 focus:ring-1 focus:ring-gold/20 text-white placeholder-white/25 font-body rounded-card outline-none px-12 py-4"
-              />
-              {inputValue && (
-                <button type="button" onClick={clearSearch} aria-label="Clear search" className="absolute text-white/30 hover:text-white/70 right-4">
-                  <CloseIcon sx={{ fontSize: "clamp(1rem, 1.5vw, 1.2rem)" }} />
-                </button>
+        {term ? (
+          <>
+            <TabCounts term={term}>
+              {(counts) => (
+                <div role="tablist" aria-label="Show" className="flex flex-wrap" style={{ gap: "0.5rem", margin: "1.25rem 0 clamp(1.75rem, 3vw, 2.5rem)" }}>
+                  {TABS.map((tab) => {
+                    const total = tab.key === "all" ? (counts.films != null ? counts.films + counts.people : null) : counts[tab.key];
+                    return (
+                      <Pill key={tab.key} role="tab" aria-selected={type === tab.key} isActive={type === tab.key} onClick={() => onTab(tab.key)}>
+                        {tab.label}
+                        {total != null && <span className={type === tab.key ? "text-black/55" : "text-white/50"}>{count(total)}</span>}
+                      </Pill>
+                    );
+                  })}
+                </div>
               )}
-            </div>
-          </form>
-
-          {searchTerm ? (
-            <ErrorBoundary>
-              <Suspense fallback={<FilmGridSkeleton count={10} />}>
-                <SearchResults term={searchTerm} />
+            </TabCounts>
+            <ErrorBoundary key={`${term}-${type}-${page}`}>
+              <Suspense fallback={<StillGridSkeleton count={type === "all" ? 4 : 20} />}>
+                {type === "all" ? <AllResults term={term} onTab={onTab} /> : <ListResults term={term} type={type} page={page} onPage={onPage} />}
               </Suspense>
             </ErrorBoundary>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-16 opacity-40">
-              <p className="font-body mt-4 text-center">Search for films, actors, and directors</p>
-            </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <p className="font-body text-white/70" style={{ fontSize: "1.05rem", padding: "3rem 0" }}>
+            Search for a film, an actor or a director.
+          </p>
+        )}
       </div>
       <Footer />
     </div>

@@ -292,7 +292,7 @@ const OpeningNightHero = ({ films, pending = false }) => {
                       className="hero-pager-fill"
                       style={
                         rotates
-                          ? { animation: `opening-progress ${ROTATE_MS}ms linear forwards`, animationPlayState: holding ? "paused" : "running" }
+                          ? { animation: `opening-progress ${ROTATE_MS}ms linear forwards, pager-fade-in ${ROTATE_MS}ms ease-out`, animationPlayState: holding ? "paused" : "running" }
                           : { transform: "scaleX(1)" }
                       }
                     />

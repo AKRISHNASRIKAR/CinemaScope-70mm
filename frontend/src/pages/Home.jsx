@@ -5,7 +5,7 @@ import { comingSoonEndpoint } from "@/lib/api/endpoints";
 import { fetcher } from "@/lib/api/fetcher";
 
 import Hero from "@/components/sections/Hero";
-import ComingSoonWeeks from "@/components/sections/home/ComingSoonWeeks";
+import TopNewReleases from "@/components/sections/home/TopNewReleases";
 import FreshTrailers from "@/components/sections/home/FreshTrailers";
 import GenreBrowser from "@/components/sections/home/GenreBrowser";
 import HomeInTheaters from "@/components/sections/home/HomeInTheaters";
@@ -156,7 +156,7 @@ const Home = () => {
 
       <ErrorBoundary>
         <Suspense fallback={<BandSkeleton tone="cream"><StillGridSkeleton tone="cream" count={4} /></BandSkeleton>}>
-          <ComingSoonWeeks />
+          <TopNewReleases />
         </Suspense>
       </ErrorBoundary>
 

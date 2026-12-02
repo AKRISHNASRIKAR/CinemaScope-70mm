@@ -18,6 +18,10 @@ const Person      = lazy(() => import("@/pages/Person"));
 const GenrePage   = lazy(() => import("@/pages/GenrePage"));
 const ComparePage = lazy(() => import("@/pages/ComparePage"));
 const InTheatersPage = lazy(() => import("@/pages/InTheatersPage"));
+const ComingSoonPage = lazy(() => import("@/pages/ComingSoonPage"));
+const TrendingPage = lazy(() => import("@/pages/TrendingPage"));
+const PeoplePage = lazy(() => import("@/pages/PeoplePage"));
+const StreamingServicePage = lazy(() => import("@/pages/StreamingServicePage"));
 const NotFound    = lazy(() => import("@/pages/NotFound"));
 
 const HEADER_ROUTE_PATTERNS = [
@@ -64,6 +68,10 @@ const AppRoutes = () => {
           <Route path="/genre/:id"      element={<GenrePage />} />
           <Route path="/compare"        element={<ComparePage />} />
           <Route path="/in-theaters"    element={<InTheatersPage />} />
+          <Route path="/coming-soon"    element={<ComingSoonPage />} />
+          <Route path="/trending"       element={<TrendingPage />} />
+          <Route path="/people"         element={<PeoplePage />} />
+          <Route path="/streaming/:providerId" element={<StreamingServicePage />} />
 
           {/* Protected routes — account-specific data only */}
           <Route path="/profile"        element={<ProtectedRoute><Profile /></ProtectedRoute>} />

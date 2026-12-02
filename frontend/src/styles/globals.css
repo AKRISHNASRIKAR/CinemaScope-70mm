@@ -36,20 +36,20 @@ body {
 
 /* Foolproof centering container with mobile safety and wider cinematic desktop rhythm */
 .center-container {
-  max-width: 96rem !important;
+  max-width: var(--page-max) !important;
   margin-left: auto !important;
   margin-right: auto !important;
   width: 100% !important;
   /* Balanced gutters: safe on mobile, breathable on desktop */
-  padding-left: clamp(1rem, 3.5vw, 3rem) !important;
-  padding-right: clamp(1rem, 3.5vw, 3rem) !important;
+  padding-left: var(--page-pad) !important;
+  padding-right: var(--page-pad) !important;
 }
 
-/* Film and person pages: narrower than .center-container, so nothing gets
-   oversized on large screens. */
+/* One content width for every page (bands, page containers and the
+   older .center-container alike), so edges line up across the site. */
 :root {
-  --page-max: 75rem;
-  --page-pad: clamp(1rem, 3vw, 2.5rem);
+  --page-max: 90rem;
+  --page-pad: clamp(1rem, 3.5vw, 3rem);
 }
 
 .page-container {
@@ -324,7 +324,8 @@ body {
 }
 
 .band-row > * {
-  flex: 0 0 clamp(14rem, 22vw, 16.75rem);
+  flex: 0 0 clamp(15rem, 24vw, 20rem);
+  min-width: 0;
   scroll-snap-align: start;
 }
 
@@ -426,7 +427,7 @@ body {
   border-radius: 999px;
   background: rgb(255 255 255 / 0.35);
   overflow: hidden;
-  transition: width var(--duration-normal) var(--ease-snap), background var(--duration-fast) ease;
+  transition: width 600ms cubic-bezier(0.65, 0, 0.35, 1), background 400ms ease;
 }
 
 .hero-pager-dot:hover {
@@ -441,9 +442,17 @@ body {
 .hero-pager-fill {
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: var(--color-gold);
   transform-origin: left;
   transform: scaleX(0);
+  will-change: transform;
+}
+
+/* The fill fades in as the pill opens, so the hand-over reads as one motion. */
+@keyframes pager-fade-in {
+  from { opacity: 0; }
+  20% { opacity: 1; }
 }
 
 @keyframes opening-progress {
@@ -613,6 +622,7 @@ section[id] {
 /* ── Genre page: numbered top ten, two columns on wide screens ── */
 .genre-ranking {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-auto-flow: row;
   column-gap: clamp(2rem, 5vw, 4.5rem);
 }
@@ -738,7 +748,7 @@ section[id] {
 .top-ten-number {
   font-family: var(--font-wordmark);
   font-weight: 900;
-  font-size: clamp(6rem, 11vw, 10.5rem);
+  font-size: clamp(7rem, 13vw, 12.5rem);
   line-height: 0.78;
   letter-spacing: -0.08em;
   color: var(--color-section-dark);
@@ -748,49 +758,9 @@ section[id] {
 
 .top-ten-poster {
   position: relative;
-  width: clamp(7rem, 9.5vw, 8.75rem);
+  width: clamp(8rem, 11vw, 10.5rem);
   aspect-ratio: 2 / 3;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
-}
-
-/* ── Home: coming soon, a column of cards per week ────────────────
-   A week spans one column per two films and holds two rows, so busy
-   weeks grow sideways rather than down. */
-.weeks {
-  --wk-gap: clamp(0.8rem, 1.3vw, 1.1rem);
-  --wk-cols: 4;
-  --wk-col: calc((100cqw - 2 * var(--band-gutter) - (var(--wk-cols) - 1) * var(--wk-gap)) / var(--wk-cols));
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(1.75rem, 3vw, 2.5rem) var(--wk-gap);
-}
-
-.week {
-  width: calc(min(var(--span), var(--wk-cols)) * var(--wk-col) + (min(var(--span), var(--wk-cols)) - 1) * var(--wk-gap));
-}
-
-.week-films {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(var(--rows), auto);
-  grid-auto-columns: var(--wk-col);
-  gap: clamp(1.1rem, 2vw, 1.5rem) var(--wk-gap);
-}
-
-@media (max-width: 47.99rem) {
-  .weeks {
-    --wk-cols: 2;
-  }
-
-  .week {
-    width: 100%;
-  }
-
-  .week-films {
-    grid-auto-flow: row;
-    grid-template-rows: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ── Home: browse by genre ─────────────────────────────────────── */
@@ -858,7 +828,7 @@ section[id] {
 }
 
 .people-row > li {
-  flex: 0 0 clamp(8.5rem, 12vw, 10rem);
+  flex: 0 0 clamp(9.5rem, 14vw, 12.5rem);
   min-width: 0; /* a long title is cut short, not allowed to widen the card */
   scroll-snap-align: start;
 }
@@ -886,6 +856,28 @@ section[id] {
   gap: 0.9rem;
 }
 
+.service-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.service-head > p {
+  flex: 1 1 12rem;
+}
+
+@media (min-width: 64rem) {
+  .service-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .service-head > p {
+    flex: none;
+  }
+}
+
 .service-films {
   display: grid;
   grid-auto-flow: column;
@@ -901,7 +893,7 @@ section[id] {
     align-items: start;
   }
 
-  .service-row > h3 {
+  .service-head {
     padding-top: 0.4rem;
   }
 
@@ -929,4 +921,190 @@ section[id] {
 .people-row,
 .top-ten {
   align-items: flex-start;
+}
+
+/* A row that starts at the content edge and runs to the edge of the screen. */
+.bleed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(0.8rem, 1.3vw, 1.1rem);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  margin: 0 calc(var(--band-gutter) * -1);
+  padding: 0 var(--band-gutter) 1.75rem;
+  scroll-padding-inline: var(--band-gutter);
+}
+
+.bleed-row > li {
+  flex: 0 0 clamp(15rem, 24vw, 20rem);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* "View all" beside a band's heading. */
+.band-link {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  transition: background var(--duration-fast) ease;
+}
+
+/* People, a page at a time. */
+.people-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: clamp(1.25rem, 2vw, 1.75rem) clamp(0.8rem, 1.3vw, 1.1rem);
+}
+
+/* ── Search ────────────────────────────────────────────────────── */
+.search-input {
+  height: clamp(3.25rem, 5vw, 4rem);
+  padding: 0 7rem 0 3.6rem;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+}
+
+.search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* A film as the top result: art on top on phones, behind the text on wide screens. */
+.search-top {
+  display: grid;
+}
+
+.search-top-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.search-top-shade {
+  display: none;
+}
+
+.search-top-body {
+  padding: 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .search-top {
+    min-height: clamp(24rem, 36vw, 30rem);
+    align-items: center;
+  }
+
+  .search-top-art {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .search-top-shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.1) 100%);
+  }
+
+  .search-top-body {
+    padding: clamp(1.75rem, 3.5vw, 3rem);
+  }
+}
+
+/* A person as the top result. */
+.search-person {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+.search-person-photo {
+  width: min(100%, 14rem);
+  aspect-ratio: 4 / 5;
+}
+
+.search-known {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .search-person {
+    grid-template-columns: clamp(13rem, 22vw, 18rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    padding: clamp(1.25rem, 2.2vw, 2rem);
+    align-items: start;
+  }
+
+  .search-person-photo {
+    width: 100%;
+  }
+
+  .search-known {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.search-films {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.search-films-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: clamp(1.25rem, 2vw, 1.75rem) clamp(0.8rem, 1.3vw, 1.1rem);
+}
+
+@media (min-width: 64rem) {
+  .search-films {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 2.5vw, 2.25rem);
+  }
+
+  .search-films-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.search-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.search-people-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.4vw, 1rem);
+}
+
+@media (min-width: 48rem) {
+  .search-people-cards {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ── Navbar search suggestions ─────────────────────────────────── */
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  width: min(36rem, calc(100vw - 1.5rem));
+  max-height: min(34rem, calc(100svh - 6rem));
+  overflow-y: auto;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(18 18 18 / 0.96);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  padding-bottom: 0.25rem;
 }

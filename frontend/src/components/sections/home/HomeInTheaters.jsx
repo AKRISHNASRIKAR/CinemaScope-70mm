@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
 import useSWR from "swr";
 
 import FilmBento from "@/components/sections/FilmBento";
 import Band from "@/components/ui/Band";
+import BandLink from "@/components/ui/BandLink";
 import { inTheatersEndpoint } from "@/lib/api/endpoints";
 import { fetcher } from "@/lib/api/fetcher";
 import { monthDay } from "@/lib/utils/formatDate";
@@ -19,11 +19,7 @@ const HomeInTheaters = () => {
       tone="cream"
       title="In theaters"
       note="Playing now, most watched first"
-      action={
-        <Link to="/in-theaters" className="rounded-sm font-body font-semibold text-ink hover:text-gold-ink focus-ring" style={{ fontSize: "0.9rem" }}>
-          See all
-        </Link>
-      }
+      action={<BandLink to="/in-theaters" tone="cream" />}
     >
       <FilmBento films={films} detailFor={(film) => `In cinemas since ${monthDay(film.release_date)}`} />
     </Band>

@@ -6,8 +6,8 @@ import { useSession } from "@/hooks/useSession";
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL || "https://github.com";
 
 const BROWSE = [
-  { label: "Opening soon", to: "/#coming-soon" },
-  { label: "In theaters", to: "/#in-theaters" },
+  { label: "Coming soon", to: "/coming-soon" },
+  { label: "In theaters", to: "/in-theaters" },
   { label: "Streaming", to: "/#streaming" },
   { label: "Compare films", to: "/compare" },
 ];

@@ -3,6 +3,7 @@ import useSWR from "swr";
 
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import Band from "@/components/ui/Band";
+import BandLink from "@/components/ui/BandLink";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { fetcher } from "@/lib/api/fetcher";
 import { nameOf, preferredRegion } from "@/lib/utils/region";
@@ -10,10 +11,12 @@ import { tmdbImage } from "@/lib/utils/tmdbImage";
 
 const SERVICES = 4;
 const PER_SERVICE = 3;
+const TODAY = new Date().toISOString().slice(0, 10);
 
 const ServiceFilms = ({ service, region }) => {
   const { data } = useSWR(
-    `/discover/movie?with_watch_providers=${service.provider_id}&watch_region=${region}&with_watch_monetization_types=flatrate&sort_by=popularity.desc`,
+    `/discover/movie?with_watch_providers=${service.provider_id}&watch_region=${region}&with_watch_monetization_types=flatrate` +
+      `&sort_by=primary_release_date.desc&primary_release_date.lte=${TODAY}&vote_count.gte=5`,
     fetcher,
     { suspense: true }
   );
@@ -50,14 +53,18 @@ const StreamingByService = () => {
   if (!services.length) return null;
 
   return (
-    <Band id="streaming" tone="cream" title="Streaming" note={`Popular on each service in ${nameOf(region)}`}>
+    <Band id="streaming" tone="cream" title="New on streaming" note={`New releases on the biggest services in ${nameOf(region)}`}>
       <div className="flex flex-col" style={{ gap: "clamp(1.75rem, 3vw, 2.5rem)" }}>
         {services.map((service) => (
           <section key={service.provider_id} className="service-row" aria-label={service.provider_name}>
-            <h3 className="flex items-center font-wordmark font-black text-ink" style={{ gap: "0.7rem", fontSize: "clamp(1.15rem, 1.8vw, 1.5rem)", letterSpacing: "-0.03em" }}>
-              {service.logo_path && <img src={tmdbImage("w92", service.logo_path)} alt="" className="flex-shrink-0 rounded-md" style={{ width: "2.25rem", height: "2.25rem" }} />}
-              {service.provider_name}
-            </h3>
+            <div className="service-head">
+              <h3 className="flex items-center font-wordmark font-black text-ink" style={{ gap: "0.7rem", fontSize: "clamp(1.15rem, 1.8vw, 1.5rem)", letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+                {service.logo_path && <img src={tmdbImage("w92", service.logo_path)} alt="" className="flex-shrink-0 rounded-md" style={{ width: "2.25rem", height: "2.25rem" }} />}
+                New on {service.provider_name}
+              </h3>
+              <p className="font-body text-ink-muted" style={{ fontSize: "0.82rem", lineHeight: 1.45 }}>The latest films to arrive on {service.provider_name}.</p>
+              <BandLink to={`/streaming/${service.provider_id}?region=${region}`} tone="cream" />
+            </div>
             <ErrorBoundary>
               <Suspense fallback={<RowSkeleton />}>
                 <ServiceFilms service={service} region={region} />

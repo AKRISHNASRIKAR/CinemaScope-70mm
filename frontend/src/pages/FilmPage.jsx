@@ -15,7 +15,7 @@ import SEO from "@/components/seo/SEO";
 import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import PageAmbient from "@/components/ui/PageAmbient";
-import { FilmDetailHeroSkeleton, PeopleWallSkeleton } from "@/components/ui/Skeletons";
+import { BandSkeleton, FilmDetailHeroSkeleton, PeopleWallSkeleton, StillGridSkeleton } from "@/components/ui/Skeletons";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { parallelFetcher } from "@/lib/api/fetcher";
 import { backdropUrl, posterUrl } from "@/lib/utils/tmdbImage";
@@ -126,8 +126,11 @@ const FilmContent = ({ id }) => {
         <Section><FilmVideos filmId={film.id} /></Section>
         <Section><FilmStills film={film} /></Section>
         <Section><FilmReviews film={film} /></Section>
-        <Section><MoreLikeThis filmId={film.id} /></Section>
       </div>
+
+      <Section fallback={<BandSkeleton tone="cream"><StillGridSkeleton tone="cream" count={4} /></BandSkeleton>}>
+        <MoreLikeThis filmId={film.id} />
+      </Section>
     </>
   );
 };

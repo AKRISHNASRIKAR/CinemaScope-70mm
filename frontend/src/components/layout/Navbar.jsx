@@ -6,6 +6,8 @@ import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
+import SearchSuggestions from "@/components/layout/SearchSuggestions";
+import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import { useSession } from "@/hooks/useSession";
 
 /* Past this, the logo gets the same glass as the menu so it stays readable
@@ -68,6 +70,11 @@ const Header = () => {
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [active, setActive] = useState(-1);
+  const suggestions = useSearchSuggestions(searchOpen ? query : "");
+  const listId = "nav-search-suggestions";
+  const showSuggestions = searchOpen && suggestions.ready;
+  const optionCount = suggestions.items.length + (suggestions.items.length ? 1 : 0);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef(null);
   const inputRef = useRef(null);
@@ -93,7 +100,19 @@ const Header = () => {
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setQuery("");
+    setActive(-1);
   }, []);
+
+  // New results: nothing highlighted until the arrow keys are used.
+  useEffect(() => setActive(-1), [suggestions.term]);
+
+  // A click anywhere outside the bar closes the search.
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const onDown = (event) => !headerRef.current?.contains(event.target) && closeSearch();
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [searchOpen, closeSearch]);
 
   // A new page starts with the search closed.
   useEffect(closeSearch, [pathname, closeSearch]);
@@ -105,7 +124,27 @@ const Header = () => {
   const submit = (event) => {
     event.preventDefault();
     const term = query.trim();
-    if (term) navigate(`/search?q=${encodeURIComponent(term)}`);
+    if (!term) return;
+    // Enter opens the highlighted suggestion, otherwise every result.
+    const item = suggestions.items[active];
+    navigate(item ? item.href : `/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key === "Escape") return closeSearch();
+    if (!showSuggestions || !optionCount) return undefined;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      // -1 is the input itself; moving past either end wraps through it.
+      setActive((index) => {
+        const next = index + step;
+        if (next >= optionCount) return -1;
+        if (next < -1) return optionCount - 1;
+        return next;
+      });
+    }
+    return undefined;
   };
 
   const glass = "bg-black/45 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)]";
@@ -128,7 +167,7 @@ const Header = () => {
           <BrandMark />
         </Link>
 
-        <div className={`pointer-events-auto flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
+        <div className={`pointer-events-auto relative flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
           {searchOpen ? (
             <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
               <SearchRoundedIcon className="text-white/70" sx={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
@@ -137,15 +176,31 @@ const Header = () => {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => event.key === "Escape" && closeSearch()}
+                onKeyDown={onKeyDown}
                 placeholder="Search films and people"
                 aria-label="Search films and people"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls={showSuggestions ? listId : undefined}
+                aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
                 className="nav-search-input bg-transparent font-body text-white placeholder-white/55 outline-none"
                 style={{ fontSize: "0.92rem", padding: "0.5rem 0.4rem" }}
               />
               <IconButton label="Close search" onClick={closeSearch}>
                 <CloseRoundedIcon sx={{ fontSize: "1.2rem" }} />
               </IconButton>
+              {showSuggestions && (
+                <SearchSuggestions
+                  id={listId}
+                  items={suggestions.items}
+                  total={suggestions.total}
+                  term={suggestions.term}
+                  active={active}
+                  isLoading={suggestions.isLoading}
+                  onPick={closeSearch}
+                />
+              )}
             </form>
           ) : (
             <>

@@ -3,6 +3,7 @@ import useSWR from "swr";
 
 import Band from "@/components/ui/Band";
 import LazyImage from "@/components/ui/LazyImage";
+import BandLink from "@/components/ui/BandLink";
 import RowArrows from "@/components/ui/RowArrows";
 import { useRowScroll } from "@/hooks/useRowScroll";
 import { fetcher } from "@/lib/api/fetcher";
@@ -18,7 +19,7 @@ const PeopleInFocus = () => {
   if (!people.length) return null;
 
   return (
-    <Band id="people" tone="cream" title="People in focus" note="The people most looked up this week" action={<RowArrows row={row} label="people" tone="cream" />}>
+    <Band id="people" tone="cream" title="People in focus" note="The people most looked up this week" action={<span className="flex items-center" style={{ gap: "0.75rem" }}><RowArrows row={row} label="people" tone="cream" /><BandLink to="/people" tone="cream" /></span>}>
       <ul ref={row.ref} className="people-row scrollbar-hide">
         {people.map((person) => (
           <li key={person.id}>
