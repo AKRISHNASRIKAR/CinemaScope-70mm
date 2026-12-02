@@ -1,6 +1,8 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import PauseRoundedIcon from "@mui/icons-material/PauseRounded";
+import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import useSWR from "swr";
 
 import BillingBlock from "@/components/ui/BillingBlock";
@@ -14,6 +16,9 @@ import { backdropUrl } from "@/lib/utils/tmdbImage";
 import { monthDay } from "@/lib/utils/formatDate";
 
 const EASE = [0.16, 1, 0.3, 1];
+
+/* How long each film stays before the next comes round. */
+const ROTATE_MS = 3000;
 const BILLING_SIZE = "clamp(1.3rem, 2.3vw, 2.1rem)";
 
 const preload = (src) =>
@@ -42,7 +47,7 @@ const Artwork = ({ film, still, reduceMotion }) => {
 };
 
 /* ── One film in the row of openings ───────────────────────────── */
-const OpeningButton = ({ film, isActive, onSelect }) => {
+const OpeningButton = ({ film, isActive, onSelect, timing }) => {
   const { logo, isLoading } = useFilmImages(film);
 
   return (
@@ -73,6 +78,20 @@ const OpeningButton = ({ film, isActive, onSelect }) => {
       </span>
       <span className={`font-body font-medium ${isActive ? "text-gold" : "text-white"}`} style={{ fontSize: "0.9rem" }}>
         {monthDay(film.release_date)}
+      </span>
+      {/* Time left before the next film; only while rotating */}
+      <span aria-hidden className="block w-full overflow-hidden rounded-full bg-white/15" style={{ height: "2px", visibility: isActive && timing ? "visible" : "hidden" }}>
+        {isActive && timing && (
+          <span
+            key={timing.key}
+            className="block h-full bg-gold"
+            style={{
+              transformOrigin: "left",
+              animation: `opening-progress ${ROTATE_MS}ms linear forwards`,
+              animationPlayState: timing.paused ? "paused" : "running",
+            }}
+          />
+        )}
       </span>
     </button>
   );
@@ -149,6 +168,43 @@ const OpeningNightHero = ({ films, pending = false }) => {
     if (requestedId.current === film.id) setActive(film);
   }, []);
 
+  /* Rotation: the next film by date every ROTATE_MS, starting over each time
+     a film comes up (including one the visitor picked). It holds while the
+     pointer or keyboard focus is in the hero, while the tab is hidden, when
+     the visitor pauses it, and for visitors who prefer reduced motion. */
+  const [stopped, setStopped] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  const rotates = !pending && byDate.length > 1 && !reduceMotion && !stopped;
+  const holding = hovered || focused || hidden;
+
+  useEffect(() => {
+    const onVisibility = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  /* Time left for this film, kept across holds so the line resumes, not restarts. */
+  const remaining = useRef(ROTATE_MS);
+  const startedAt = useRef(0);
+  useEffect(() => {
+    remaining.current = ROTATE_MS;
+  }, [active?.id]);
+
+  useEffect(() => {
+    if (!rotates || holding || !active) return undefined;
+    startedAt.current = Date.now();
+    const timer = setTimeout(() => {
+      const index = byDate.findIndex((film) => film.id === active.id);
+      select(byDate[(index + 1) % byDate.length]);
+    }, remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current = Math.max(0, remaining.current - (Date.now() - startedAt.current));
+    };
+  }, [rotates, holding, active, byDate, select]);
+
   /* Narrow screens: keep the active film centred in the row. Sets scrollLeft
      rather than scrollIntoView, which would also move the page. */
   useLayoutEffect(() => {
@@ -164,7 +220,15 @@ const OpeningNightHero = ({ films, pending = false }) => {
   const still = active.still;
 
   return (
-    <section className="opening-hero art-frame relative isolate flex w-full flex-col overflow-hidden bg-base text-white" aria-label="Opening soon">
+    <section
+      className="opening-hero art-frame relative isolate flex w-full flex-col overflow-hidden bg-base text-white"
+      aria-label="Opening soon"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setFocused(false)}
+    >
       <div className="absolute inset-0 -z-10" aria-hidden>
         <AnimatePresence initial={false}>
           <Artwork key={`${active.id}${still}`} film={active} still={still} reduceMotion={reduceMotion} />
@@ -212,8 +276,25 @@ const OpeningNightHero = ({ films, pending = false }) => {
           >
             <div className="flex items-end" style={{ gap: "clamp(0.5rem, 2vw, 2rem)", marginInline: "auto" }}>
               {byDate.map((film) => (
-                <OpeningButton key={film.id} film={film} isActive={film.id === active.id} onSelect={select} />
+                <OpeningButton
+                  key={film.id}
+                  film={film}
+                  isActive={film.id === active.id}
+                  onSelect={select}
+                  timing={rotates ? { key: active.id, paused: holding } : null}
+                />
               ))}
+              {!reduceMotion && (
+                <button
+                  type="button"
+                  onClick={() => setStopped((value) => !value)}
+                  aria-label={stopped ? "Play the films" : "Pause the films"}
+                  className="flex flex-shrink-0 items-center justify-center self-end rounded-full bg-white/10 text-white transition-colors duration-fast hover:bg-white/20 cursor-pointer focus-ring"
+                  style={{ width: "2.25rem", height: "2.25rem", marginBottom: "1.9rem" }}
+                >
+                  {stopped ? <PlayArrowRoundedIcon sx={{ fontSize: "1.3rem" }} /> : <PauseRoundedIcon sx={{ fontSize: "1.3rem" }} />}
+                </button>
+              )}
             </div>
           </div>
         )}

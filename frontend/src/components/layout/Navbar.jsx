@@ -16,27 +16,27 @@ const LINKS = [
   { to: "/compare", label: "Compare", Icon: CompareArrowsRoundedIcon },
 ];
 
-/* A clapperboard. The arm is its own group, hinged at its bottom left, so it
-   can swing open; its stripes are masked in its own coordinates so they swing
-   with it. The view box ends at the board's bottom edge, so the board sits on
-   the text's baseline. */
+/* Clapperboard: Font Awesome Free "clapperboard" (fontawesome.com, CC BY 4.0),
+   moved up so the board's bottom edge is the view box's. The one shape is
+   drawn twice: the striped top bar, clipped out as the arm and hinged at its
+   bottom left so it can swing open, and the board below it. */
+const CLAPPER_PATH =
+  "M448 0 c2 0 3.9 0.1 5.8 0.3 l-95.7 95.7 67.9 0 72 -72 c8.8 11 14 24.9 14 40 l0 256 c0 35.3 -28.7 64 -64 64 L64 384 c-35.3 0 -64 -28.7 -64 -64 L0 64 C0 28.7 28.7 0 64 0 l70.1 0 -96 96 67.9 0 95 -95 1 -1 92.1 0 -96 96 67.9 0 95 -95 1 -1 86.1 0z";
+
 const Clapperboard = () => (
-  <svg className="brand-clapper" viewBox="2 0 20 21" aria-hidden>
+  <svg className="brand-clapper" viewBox="0 0 512 384" aria-hidden>
     <defs>
-      <mask id="clapper-arm-stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-        <rect width="24" height="24" fill="#fff" />
-        <path d="M6 6h2.4l-2 3.1H4zM11 6h2.4l-2 3.1H9zM16 6h2.4l-2 3.1H14zM21 6h1v1.6l-1 1.5h-2z" fill="#000" />
-      </mask>
-      <mask id="clapper-band-stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-        <rect width="24" height="24" fill="#fff" />
-        <path d="M6.6 10.4H9l-2 2.4H4.6zM11.6 10.4H14l-2 2.4H9.6zM16.6 10.4H19l-2 2.4h-2.4z" fill="#000" />
-      </mask>
+      <clipPath id="clapper-arm" clipPathUnits="userSpaceOnUse">
+        <rect width="512" height="96" />
+      </clipPath>
+      <clipPath id="clapper-board" clipPathUnits="userSpaceOnUse">
+        <rect y="96" width="512" height="288" />
+      </clipPath>
     </defs>
-    <g className="brand-clapper-arm" fill="currentColor">
-      <rect x="2.5" y="6" width="19" height="3.1" rx="0.7" mask="url(#clapper-arm-stripes)" />
+    <g className="brand-clapper-arm">
+      <path d={CLAPPER_PATH} fill="currentColor" clipPath="url(#clapper-arm)" />
     </g>
-    <rect x="2.5" y="10.4" width="19" height="2.4" rx="0.5" fill="currentColor" mask="url(#clapper-band-stripes)" />
-    <rect x="2.5" y="13.4" width="19" height="7.6" rx="1.4" fill="currentColor" />
+    <path d={CLAPPER_PATH} fill="currentColor" clipPath="url(#clapper-board)" />
   </svg>
 );
 
