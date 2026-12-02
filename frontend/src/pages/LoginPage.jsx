@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SEO from "@/components/seo/SEO";
+import Turnstile from "@/components/ui/Turnstile";
 import { useSession } from "@/hooks/useSession";
 
 const LoginPage = () => {
@@ -10,6 +11,9 @@ const LoginPage = () => {
   const [magicSent, setMagicSent] = useState(false);
   const [magicLoading, setMagicLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [captchaToken, setCaptchaToken] = useState(null);
+  const turnstile = useRef(null);
+  const needsCaptcha = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
   useEffect(() => {
     if (isAuthenticated) navigate("/");
@@ -34,8 +38,13 @@ const LoginPage = () => {
     if (!magicEmail.trim()) return;
     setMagicLoading(true);
     setError(null);
-    const { error: err } = await signInWithMagicLink(magicEmail.trim());
+    const { error: err } = await signInWithMagicLink(magicEmail.trim(), captchaToken);
     setMagicLoading(false);
+    // A token works once: get a fresh one in case they need to try again.
+    if (needsCaptcha) {
+      setCaptchaToken(null);
+      turnstile.current?.reset();
+    }
     if (err) {
       setError(err.message);
     } else {
@@ -131,9 +140,10 @@ const LoginPage = () => {
               className="w-full font-body text-white bg-white/5 border border-white/10 rounded-card outline-none focus:border-gold transition-colors"
               style={{ padding: "0.65rem 1rem", fontSize: "clamp(0.8rem, 1.2vw, 0.9rem)" }}
             />
+            {needsCaptcha && <Turnstile ref={turnstile} onToken={setCaptchaToken} />}
             <button
               type="submit"
-              disabled={magicLoading}
+              disabled={magicLoading || (needsCaptcha && !captchaToken)}
               className="w-full font-body font-medium text-black bg-gold hover:bg-gold-lt rounded-card transition-colors duration-normal cursor-pointer disabled:opacity-50"
               style={{ padding: "0.75rem 1.5rem", fontSize: "clamp(0.8rem, 1.2vw, 0.9rem)" }}
             >

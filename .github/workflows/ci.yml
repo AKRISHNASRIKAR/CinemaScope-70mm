@@ -1,0 +1,44 @@
+name: CI
+
+# Lint and build the frontend, and run the hero-art job's tests, on every pull
+# request and on pushes to dev. Nothing is deployed from here.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - dev
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --workspace=frontend
+
+      - name: Build
+        run: npm run build --workspace=frontend
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+
+      - name: Test the Cloudflare functions
+        run: node --test tests/
+
+      - name: Test the hero-art job
+        run: node --test workers/hero-art/test.mjs

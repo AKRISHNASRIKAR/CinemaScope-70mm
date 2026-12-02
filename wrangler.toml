@@ -10,6 +10,9 @@ pages_build_output_dir = "frontend/dist"
 VITE_SUPABASE_URL = "https://jdcwheqgijtzfbxxvnjx.supabase.co"
 VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkY3doZXFnaWp0emZieHh2bmp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MjY5MzMsImV4cCI6MjA5NjQwMjkzM30.LLlSnQI5yTS41KZOC-BIyUbtnuOyfOw1ri7-XcxbDQg"
 VITE_GITHUB_URL = "https://github.com/AKRISHNASRIKAR"
+# Turnstile bot check on the magic-link form (public site key). Uncomment
+# once the widget exists in Cloudflare and CAPTCHA is on in Supabase Auth.
+# VITE_TURNSTILE_SITE_KEY = ""
 
 # Hero stills chosen by workers/hero-art, read by functions/api/hero-art.js.
 [[kv_namespaces]]

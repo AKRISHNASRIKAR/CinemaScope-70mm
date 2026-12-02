@@ -1,8 +1,24 @@
+# Cloudflare Pages response headers for static files.
+# Pages Functions (functions/) set their own: see shared/securityHeaders.mjs,
+# which must list the same Content-Security-Policy as below.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://image.tmdb.org https://i.ytimg.com https://lh3.googleusercontent.com https://avatars.githubusercontent.com; connect-src 'self' https://jdcwheqgijtzfbxxvnjx.supabase.co wss://jdcwheqgijtzfbxxvnjx.supabase.co https://image.tmdb.org https://fonts.googleapis.com https://fonts.gstatic.com https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+
 /index.html
   Cache-Control: no-store, must-revalidate
 
 /
   Cache-Control: no-store, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

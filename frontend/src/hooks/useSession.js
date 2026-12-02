@@ -55,10 +55,11 @@ export function useSession() {
   const signUpWithEmail = (email, password) =>
     supabase?.auth.signUp({ email, password }) ?? missingSupabase();
 
-  const signInWithMagicLink = (email) =>
+  // captchaToken: from the Turnstile check, when it is switched on.
+  const signInWithMagicLink = (email, captchaToken) =>
     supabase?.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${window.location.origin}/` },
+      options: { emailRedirectTo: `${window.location.origin}/`, ...(captchaToken ? { captchaToken } : {}) },
     }) ?? missingSupabase();
 
   return {

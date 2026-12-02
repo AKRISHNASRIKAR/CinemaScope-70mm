@@ -61,9 +61,6 @@ jobs:
         run: |
           supabase functions deploy \
             --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} \
-            --no-verify-jwt tmdb
-          supabase functions deploy \
-            --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} \
             profile
           supabase functions deploy \
             --project-ref ${{ secrets.SUPABASE_PROJECT_REF }} \
@@ -79,18 +76,20 @@ jobs:
         working-directory: backend
 
   # ── Job 3: Smoke-test deployed functions ─────────────────────────────────
+  # TMDB is served by the Cloudflare proxy now, not a Supabase function. This
+  # checks a user-data function is up and still refuses a signed-out caller.
   smoke-test:
-    name: Smoke test (TMDB proxy)
+    name: Smoke test (reviews function)
     runs-on: ubuntu-latest
     needs: deploy-functions
     steps:
-      - name: Ping TMDB proxy (popular movies)
+      - name: Call reviews without signing in
         run: |
           STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${{ secrets.SUPABASE_PROJECT_URL }}/functions/v1/tmdb/movie/popular" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}")
-          echo "TMDB proxy returned HTTP $STATUS"
-          if [ "$STATUS" != "200" ]; then
-            echo "Smoke test FAILED — expected 200, got $STATUS"
+            "${{ secrets.SUPABASE_PROJECT_URL }}/functions/v1/reviews?tmdb_id=550" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "reviews returned HTTP $STATUS"
+          if [ "$STATUS" != "401" ]; then
+            echo "Smoke test FAILED — expected 401, got $STATUS"
             exit 1
           fi

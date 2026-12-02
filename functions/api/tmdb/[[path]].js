@@ -5,6 +5,8 @@
 //   2. Responses are cached at the edge (Cache API) per the TTL map below.
 //   3. A stale copy is served as a fallback during TMDB outages.
 //   4. No CORS: the browser calls /api/tmdb/... on its own origin.
+//   5. Only known paths and query parameters pass (shared/tmdbRequest.mjs), and
+//      pages on other sites are refused, so the key can't be borrowed.
 //
 // URL pattern: /api/tmdb/<tmdb-path>?<tmdb-query-params>
 // Example:     /api/tmdb/movie/550
@@ -14,10 +16,9 @@
 //   X-Cache: HIT | MISS | STALE
 //   X-Cache-Age: <seconds since the copy was fetched>   (HIT/STALE only)
 
-const TMDB_BASE = "https://api.themoviedb.org/3";
+import { ALLOWED_PATH, isCrossSite, normalizedQuery } from "../../../shared/tmdbRequest.mjs";
 
-// Only the TMDB resources the app uses — this is not an open TMDB proxy.
-const ALLOWED_PATH = /^\/(movie|person|search|discover|trending|genre)(\/[\w-]+)*$/;
+const TMDB_BASE = "https://api.themoviedb.org/3";
 
 // Endpoint TTL map (seconds) — most-specific patterns first; first match wins.
 const TTL_MAP = [
@@ -35,6 +36,8 @@ const TTL_MAP = [
   [/^\/movie\/now_playing$/, 2 * 3_600],
   [/^\/movie\/popular$/, 3_600],
   [/^\/discover\/movie$/, 3 * 3_600],
+  [/^\/watch\/providers\/movie$/, 86_400],
+  [/^\/find\/tt\d+$/, 7 * 86_400],
   [/^\/search\/movie$/, 1_800],
 ];
 const DEFAULT_TTL = 3_600;
@@ -56,16 +59,6 @@ const errorResponse = (status, error, message) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-// Drops server-only params and sorts the rest so equivalent requests share
-// one cache entry.
-function normalizedQuery(searchParams) {
-  const query = new URLSearchParams(searchParams);
-  query.delete("api_key"); // never forward a client-supplied key
-  if (!query.has("language")) query.set("language", "en-US");
-  query.sort();
-  return query;
-}
-
 const clientResponse = (body, cacheStatus, ageSeconds) =>
   new Response(body, {
     status: 200,
@@ -82,6 +75,7 @@ export async function onRequestGet({ request, env, params, waitUntil }) {
   const path = `/${[params.path].flat().filter(Boolean).join("/")}`;
 
   if (!ALLOWED_PATH.test(path)) return errorResponse(404, "not_found", "Unknown TMDB resource.");
+  if (isCrossSite(request)) return errorResponse(403, "forbidden", "This proxy serves CinemaScope only.");
 
   const query = normalizedQuery(url.searchParams);
   const ttl = ttlFor(path);
