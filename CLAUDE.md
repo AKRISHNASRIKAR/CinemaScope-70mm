@@ -129,7 +129,7 @@ src/
 ├── hooks/            ← Data fetching hooks (useMoviesByGenre)
 ├── lib/
 │   ├── api/          ← TMDB API functions (tmdb.js)
-│   └── constants/    ← Static data (GENRE_MAP, GENRE_SECTIONS, logoURL)
+│   └── constants/    ← Static data (GENRE_MAP, HERO_ART)
 └── styles/           ← globals.css, tokens.css, LoginPage.css
 ```
 
@@ -181,11 +181,6 @@ src/
 3. Use `font-display` for page title, `bg-base` for background
 4. Include `<Footer />` at the bottom
 5. All sizes must use `clamp()` values
-
-### How to Add a New Genre Section
-
-1. Add entry to `GENRE_SECTIONS` in `src/lib/constants/index.js`
-2. It will auto-render on the homepage — no other changes needed
 
 ---
 
@@ -263,7 +258,7 @@ src/
 
 Which still a film leads with (home hero and film page hero), first match wins:
 
-1. **Hand picks** — `HERO_ART` in `frontend/src/lib/constants/index.js`. Use the dev-only artwork picker on the home page (arrows + Copy) to choose.
+1. **Hand picks** — `HERO_ART` in `frontend/src/lib/constants/index.js` (TMDB file paths, e.g. `/96JyuB6RInlm6IadPShO7k1wiPp.jpg`).
 2. **Daily AI choice** — `workers/hero-art/` is a separate cron Worker (05:00–06:00 UTC, one film per run). Two Workers AI vision models score each film's textless stills; the result is stored in KV and served at `/api/hero-art` by `functions/api/hero-art.js`.
 3. **On-device check** — `frontend/src/lib/heroArt.js` scores thumbnails in the browser for films the job hasn't reached.
 

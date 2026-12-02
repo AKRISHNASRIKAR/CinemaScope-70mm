@@ -30,7 +30,7 @@ const MAX_VOTE_DEFICIT = 0.8;
 /* …and must beat the default's composition by this much. */
 const CLEAR_WIN = 0.15;
 
-export const GOOD_ENOUGH = 0.6;
+const GOOD_ENOUGH = 0.6;
 /* The daily job scores out of 10. */
 const AI_GOOD_ENOUGH = 8;
 
@@ -65,7 +65,7 @@ async function readPixels(path) {
 }
 
 /** Scores for what makes a still work under a centred title. */
-export function measure(data) {
+function measure(data) {
   const light = new Float32Array(WIDTH * HEIGHT);
   let sum = 0;
   let colour = 0;

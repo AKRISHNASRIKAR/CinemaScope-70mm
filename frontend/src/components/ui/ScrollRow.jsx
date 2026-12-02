@@ -2,10 +2,6 @@
  * ScrollRow — generic horizontal scroll container with keyboard-accessible
  * prev/next arrow buttons.
  *
- * Replaces the duplicated scroll logic in:
- *   - HeroCarousel (Now Showing strip)
- *   - FilmographyRow in Person.jsx
- *
  * Props:
  *   label        — optional section label rendered above the strip
  *   showArrows   — show prev/next buttons (default: true when items > 5)

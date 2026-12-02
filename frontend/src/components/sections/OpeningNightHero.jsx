@@ -122,39 +122,6 @@ const ActiveFilm = ({ film }) => {
   );
 };
 
-/* ── Dev builds only: flip through every still TMDB has ────────── */
-const ArtworkPicker = ({ film, still, onPick }) => {
-  const { backdrops } = useFilmImages(film);
-  const stills = backdrops.includes(still) ? backdrops : [still, ...backdrops];
-  const index = stills.indexOf(still);
-  const step = (by) => onPick(stills[(index + by + stills.length) % stills.length]);
-
-  return (
-    <div
-      role="group"
-      aria-label="Artwork picker (development only)"
-      className="fixed z-50 flex items-center rounded-full border border-white/15 bg-black/70 font-body font-medium text-white backdrop-blur-md"
-      style={{ right: "1rem", top: "4.25rem", padding: "0.25rem", gap: "0.25rem", fontSize: "0.8rem" }}
-    >
-      <button type="button" onClick={() => step(-1)} aria-label="Previous artwork" className="rounded-full cursor-pointer hover:bg-white/15" style={{ padding: "0.45rem 0.8rem" }}>‹</button>
-      <span title={still} style={{ minWidth: "7rem", textAlign: "center" }}>
-        Artwork {index + 1} of {stills.length}
-        {film.artScore !== undefined && still === film.still && `, score ${film.artScore.toFixed(2)}`}
-      </span>
-      <button
-        type="button"
-        onClick={() => navigator.clipboard.writeText(`${film.id}: "${still}", // ${film.title}`)}
-        title="Copy a line for HERO_ART in lib/constants"
-        className="rounded-full cursor-pointer hover:bg-white/15"
-        style={{ padding: "0.45rem 0.7rem" }}
-      >
-        Copy
-      </button>
-      <button type="button" onClick={() => step(1)} aria-label="Next artwork" className="rounded-full cursor-pointer hover:bg-white/15" style={{ padding: "0.45rem 0.8rem" }}>›</button>
-    </div>
-  );
-};
-
 /**
  * OpeningNightHero — the next big release: its art shown whole, with the title
  * logo and poster credits kept low. The other openings sit underneath as
@@ -166,7 +133,6 @@ const ArtworkPicker = ({ film, still, onPick }) => {
 const OpeningNightHero = ({ films, pending = false }) => {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(films[0]);
-  const [pickedArt, setPickedArt] = useState({});
   const requestedId = useRef(active?.id);
   const rowRef = useRef(null);
 
@@ -195,7 +161,7 @@ const OpeningNightHero = ({ films, pending = false }) => {
 
   if (!active) return null;
 
-  const still = pickedArt[active.id] ?? active.still;
+  const still = active.still;
 
   return (
     <section className="opening-hero art-frame relative isolate flex w-full flex-col overflow-hidden bg-base text-white" aria-label="Opening soon">
@@ -220,9 +186,6 @@ const OpeningNightHero = ({ films, pending = false }) => {
         aria-hidden
       />
 
-      {import.meta.env.DEV && (
-        <ArtworkPicker film={active} still={still} onPick={(path) => setPickedArt((all) => ({ ...all, [active.id]: path }))} />
-      )}
 
       <div
         className="center-container flex flex-1 flex-col items-center justify-end"
