@@ -16,21 +16,34 @@ const LINKS = [
   { to: "/compare", label: "Compare", Icon: CompareArrowsRoundedIcon },
 ];
 
+/* A clapperboard. The arm is its own group so it can snap shut. */
+const Clapperboard = () => (
+  <svg className="brand-clapper" viewBox="0 0 24 24" aria-hidden>
+    <defs>
+      <mask id="clapper-stripes">
+        <rect width="24" height="24" fill="#fff" />
+        <path d="M6 5.5h2.4l-2.6 4H3.4zM11 5.5h2.4l-2.6 4H8.4zM16 5.5h2.4l-2.6 4h-2.4zM21 5.5h.5v1.6l-1.7 2.4h-1.4z" fill="#000" />
+        <path d="M6.6 10.4H9l-2 2.4H4.6zM11.6 10.4H14l-2 2.4H9.6zM16.6 10.4H19l-2 2.4h-2.4z" fill="#000" />
+      </mask>
+    </defs>
+    <g mask="url(#clapper-stripes)" fill="currentColor">
+      <rect className="brand-clapper-arm" x="2.5" y="6" width="19" height="3.1" rx="0.7" />
+      <rect x="2.5" y="10.4" width="19" height="2.4" rx="0.5" />
+    </g>
+    <rect x="2.5" y="13.4" width="19" height="7.6" rx="1.4" fill="currentColor" />
+  </svg>
+);
+
 /**
- * The CS monogram, unfolding into "CinemaScope" and back on a loop
- * (.brand-mark in globals.css). Shows the whole name, still, for visitors who
- * prefer reduced motion.
+ * The clapperboard snaps shut and "CinemaScope" slides out beside it, then
+ * folds back, on a loop (.brand-mark in globals.css). Visitors who prefer
+ * reduced motion get the whole name, still.
  */
 const BrandMark = () => (
-  <span className="brand-mark font-wordmark font-black" aria-hidden>
-    <span className="brand-mark-frame" />
-    <span>C</span>
+  <span className="brand-mark text-white" aria-hidden>
+    <Clapperboard />
     <span className="brand-mark-fold">
-      <span>inema</span>
-    </span>
-    <span>S</span>
-    <span className="brand-mark-fold">
-      <span>cope</span>
+      <span className="font-wordmark font-black italic">CinemaScope</span>
     </span>
   </span>
 );

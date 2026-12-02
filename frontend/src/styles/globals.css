@@ -336,20 +336,27 @@ body {
 }
 
 /* ── Navbar ──────────────────────────────────────────────────────
-   The CS monogram (as in the favicon) unfolds into "CinemaScope", holds,
-   and folds back. The hidden letters sit in grid tracks that animate
-   between 0fr and 1fr, so no widths need measuring.
+   Clapperboard snaps shut, then "CinemaScope" slides out beside it and
+   folds back. The name sits in a grid track animating between 0fr and 1fr,
+   so no widths need measuring.
 ─────────────────────────────────────────────────────────────────── */
 .brand-mark {
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
-  font-size: 1.4rem;
-  line-height: 1;
-  letter-spacing: -0.04em;
   white-space: nowrap;
-  animation: brand-ink 10s var(--ease-snap) infinite;
+}
+
+.brand-clapper {
+  flex-shrink: 0;
+  width: 2.05rem;
+  height: 2.05rem;
+  overflow: visible;
+}
+
+.brand-clapper-arm {
+  transform-box: view-box;
+  transform-origin: 2.5px 9.1px;
+  animation: brand-clap 10s var(--ease-snap) infinite;
 }
 
 .brand-mark-fold {
@@ -358,53 +365,38 @@ body {
   animation: brand-unfold 10s var(--ease-snap) infinite;
 }
 
+/* Same type as the original wordmark. */
 .brand-mark-fold > span {
   min-width: 0;
   overflow: hidden;
+  padding-left: 0.45em;
+  font-size: clamp(1.1rem, 2.2vw, 1.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   animation: brand-letters 10s var(--ease-snap) infinite;
 }
 
-/* The monogram's tile: white, corners cut like the favicon's lettering. */
-.brand-mark-frame {
-  position: absolute;
-  z-index: -1;
-  inset: -0.3em -0.34em;
-  background: var(--color-white);
-  clip-path: polygon(0.3em 0, calc(100% - 0.3em) 0, 100% 0.3em, 100% calc(100% - 0.3em), calc(100% - 0.3em) 100%, 0.3em 100%, 0 calc(100% - 0.3em), 0 0.3em);
-  pointer-events: none;
-  animation: brand-frame 10s var(--ease-snap) infinite;
+@keyframes brand-clap {
+  0%, 4% { transform: rotate(-24deg); }
+  9% { transform: rotate(0deg); }
+  11% { transform: rotate(-5deg); }
+  13%, 90% { transform: rotate(0deg); }
+  97%, 100% { transform: rotate(-24deg); }
 }
 
 @keyframes brand-unfold {
-  0%, 30% { grid-template-columns: 0fr; }
-  40%, 85% { grid-template-columns: 1fr; }
-  95%, 100% { grid-template-columns: 0fr; }
+  0%, 16% { grid-template-columns: 0fr; }
+  27%, 82% { grid-template-columns: 1fr; }
+  93%, 100% { grid-template-columns: 0fr; }
 }
 
 @keyframes brand-letters {
-  0%, 32% { opacity: 0; }
-  42%, 83% { opacity: 1; }
-  93%, 100% { opacity: 0; }
-}
-
-@keyframes brand-frame {
-  0%, 27% { opacity: 1; }
-  33%, 91% { opacity: 0; }
-  97%, 100% { opacity: 1; }
-}
-
-/* Black on the white tile, white once it's gone. */
-@keyframes brand-ink {
-  0%, 27% { color: var(--color-base); }
-  33%, 91% { color: var(--color-white); }
-  97%, 100% { color: var(--color-base); }
+  0%, 17% { opacity: 0; }
+  27%, 82% { opacity: 1; }
+  91%, 100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-mark {
-    color: var(--color-white);
-  }
-
   .brand-mark-fold {
     grid-template-columns: 1fr;
   }
@@ -412,32 +404,18 @@ body {
   .brand-mark-fold > span {
     opacity: 1;
   }
-
-  .brand-mark-frame {
-    display: none;
-  }
 }
 
-/* Phones: no room for the full name beside the menu, so the monogram stays. */
+/* Phones: no room for the name beside the menu, so the clapperboard stays. */
 @media (max-width: 34rem) {
-  .brand-mark,
+  .brand-clapper-arm,
   .brand-mark-fold,
-  .brand-mark-fold > span,
-  .brand-mark-frame {
+  .brand-mark-fold > span {
     animation: none;
-  }
-
-  .brand-mark {
-    color: var(--color-base);
   }
 
   .brand-mark-fold {
     grid-template-columns: 0fr;
-  }
-
-  .brand-mark-frame {
-    display: block;
-    opacity: 1;
   }
 }
 
