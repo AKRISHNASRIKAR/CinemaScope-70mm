@@ -1,5 +1,7 @@
-// The visitor's country for where-to-watch data: their last choice, else a
-// guess. Shared by the film page and the home page's streaming section.
+// The visitor's country: which streaming services, release dates and
+// certificates the site shows. Their last choice, else a guess. Chosen in the
+// footer, the film page or Profile; signed-in members also keep it on their
+// profile (see RegionSync), so it follows them between devices.
 
 export const REGION_KEY = "cs_watch_region";
 const FALLBACK_REGION = "US";
@@ -51,4 +53,37 @@ export const preferredRegion = () =>
   REGION_BY_TIME_ZONE[Intl.DateTimeFormat().resolvedOptions().timeZone] ??
   new Intl.Locale(navigator.language).region ??
   FALLBACK_REGION;
+
+/* True once the visitor has picked a region themselves on this device. */
+export const hasChosenRegion = () => savedRegion() != null;
+
+/* ── The current region, shared by every component ─────────────────────
+   A tiny store rather than a context, so plain functions (endpoints.js) can
+   read it too. Components subscribe with useRegion(). */
+let current = null;
+const listeners = new Set();
+
+export const getRegion = () => (current ??= preferredRegion());
+
+export const isRegionCode = (code) => typeof code === "string" && /^[A-Z]{2}$/.test(code);
+
+/* remember: store it as this device's choice (false when adopting the
+   region saved on the member's profile, so a later sign-out keeps the guess). */
+export const setRegion = (code, { remember = true } = {}) => {
+  if (!isRegionCode(code) || code === getRegion()) return;
+  current = code;
+  if (remember) {
+    try {
+      localStorage.setItem(REGION_KEY, code);
+    } catch {
+      /* private browsing: the choice lasts until the tab closes */
+    }
+  }
+  listeners.forEach((listener) => listener());
+};
+
+export const subscribeRegion = (listener) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
 

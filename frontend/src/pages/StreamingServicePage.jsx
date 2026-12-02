@@ -4,14 +4,16 @@ import useSWR from "swr";
 
 import FilmListLayout from "@/components/layout/FilmListLayout";
 import { fetcher } from "@/lib/api/fetcher";
-import { nameOf, preferredRegion } from "@/lib/utils/region";
+import { nameOf } from "@/lib/utils/region";
+import { useRegion } from "@/hooks/useRegion";
 import { tmdbImage } from "@/lib/utils/tmdbImage";
 
 /** New films on one streaming service in one country, newest first. ?region= picks the country. */
 const StreamingServicePage = () => {
   const { providerId } = useParams();
   const [params] = useSearchParams();
-  const region = params.get("region") || preferredRegion();
+  const yourRegion = useRegion();
+  const region = params.get("region") || yourRegion;
   const today = new Date().toISOString().slice(0, 10);
   const { data } = useSWR(`/watch/providers/movie?watch_region=${region}`, fetcher);
   const service = useMemo(() => data?.results?.find((item) => String(item.provider_id) === providerId), [data, providerId]);

@@ -108,7 +108,7 @@ export function downloadBlob(blob, filename) {
  * A user-cancelled share sheet resolves to "cancelled" (no fallback
  * download — the user changed their mind, don't fight them).
  */
-export async function shareOrDownload(blob, filename, { title, text }) {
+export async function shareOrDownload(blob, filename, { title, text } = {}) {
   const file = new File([blob], filename, { type: "image/png" });
   if (
     typeof navigator !== "undefined" &&
@@ -117,7 +117,9 @@ export async function shareOrDownload(blob, filename, { title, text }) {
     navigator.canShare({ files: [file] })
   ) {
     try {
-      await navigator.share({ files: [file], title, text });
+      // Image only when no text is given: Instagram (and some other apps)
+      // drop the picture, or don't appear, when text comes with it.
+      await navigator.share({ files: [file], ...(title ? { title } : {}), ...(text ? { text } : {}) });
       return "shared";
     } catch (err) {
       if (err?.name === "AbortError") return "cancelled";

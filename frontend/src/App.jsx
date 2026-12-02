@@ -1,9 +1,12 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter as Router, Routes, Route, matchPath, useLocation } from "react-router-dom";
 import Header from "@/components/layout/Navbar";
 import ProtectedRoute from "@/components/ui/ProtectedRoute";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import useScrollRestoration from "@/hooks/useScrollRestoration";
+import { useMyProfile } from "@/hooks/useMyProfile";
+import { useRegion } from "@/hooks/useRegion";
+import { hasChosenRegion, setRegion } from "@/lib/utils/region";
 
 /* ── Route-level code splitting ─────────────────────────────────
    Each page is a separate chunk — only the current page's JS is
@@ -22,6 +25,8 @@ const ComingSoonPage = lazy(() => import("@/pages/ComingSoonPage"));
 const TrendingPage = lazy(() => import("@/pages/TrendingPage"));
 const PeoplePage = lazy(() => import("@/pages/PeoplePage"));
 const StreamingServicePage = lazy(() => import("@/pages/StreamingServicePage"));
+const PublicProfile = lazy(() => import("@/pages/PublicProfile"));
+const ImportPage  = lazy(() => import("@/pages/ImportPage"));
 const NotFound    = lazy(() => import("@/pages/NotFound"));
 
 const HEADER_ROUTE_PATTERNS = [
@@ -39,6 +44,8 @@ const HEADER_ROUTE_PATTERNS = [
   "/trending",
   "/people",
   "/streaming/:providerId",
+  "/u/:username",
+  "/import",
 ];
 
 const shouldShowHeader = (pathname) =>
@@ -58,11 +65,14 @@ const PageLoader = () => (
 
 const AppRoutes = () => {
   const location = useLocation();
+  // Pages read the region when they build their TMDB requests, so a new
+  // region remounts the page rather than threading it through every section.
+  const region = useRegion();
 
   return (
     <ErrorBoundary resetKey={`${location.pathname}${location.search}`}>
       <Suspense fallback={<PageLoader />}>
-        <Routes>
+        <Routes key={region}>
           {/* Public routes */}
           <Route path="/"               element={<Home />} />
           <Route path="/login"          element={<LoginPage />} />
@@ -77,9 +87,11 @@ const AppRoutes = () => {
           <Route path="/trending"       element={<TrendingPage />} />
           <Route path="/people"         element={<PeoplePage />} />
           <Route path="/streaming/:providerId" element={<StreamingServicePage />} />
+          <Route path="/u/:username"    element={<PublicProfile />} />
 
           {/* Protected routes — account-specific data only */}
           <Route path="/profile"        element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/import"         element={<ProtectedRoute><ImportPage /></ProtectedRoute>} />
 
           <Route path="*"               element={<NotFound />} />
         </Routes>
@@ -98,12 +110,45 @@ const ScrollManager = () => {
   return null;
 };
 
+/* ── Region follows a signed-in member between devices ──────────
+   On sign-in: a region picked on this device (or a guess, when the profile
+   still has the default US) is saved to the profile; otherwise the
+   profile's region is used. After that, any change is saved. Renders nothing.
+─────────────────────────────────────────────────────────────── */
+const RegionSync = () => {
+  const { profile, update } = useMyProfile();
+  const region = useRegion();
+  const settledFor = useRef(null);
+  const triedToSave = useRef(null); // one attempt per region, so a refused save can't loop
+
+  useEffect(() => {
+    if (!profile) {
+      settledFor.current = null;
+      return;
+    }
+    if (settledFor.current !== profile.id) {
+      settledFor.current = profile.id;
+      if (!hasChosenRegion() && profile.region !== "US") {
+        setRegion(profile.region, { remember: false });
+        return;
+      }
+    }
+    if (profile.region !== region && triedToSave.current !== region) {
+      triedToSave.current = region;
+      update({ region }).catch(() => {});
+    }
+  }, [profile, region, update]);
+
+  return null;
+};
+
 const AppShell = () => {
   const location = useLocation();
 
   return (
     <>
       <ScrollManager />
+      <RegionSync />
       {shouldShowHeader(location.pathname) && <Header />}
       {/* id="main-content" is the skip-nav target */}
       <main id="main-content">

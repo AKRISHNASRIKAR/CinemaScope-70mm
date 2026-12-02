@@ -267,3 +267,16 @@ Films whose best art isn't strong are left out of the home hero. Choices are rem
 **Cost:** about 70 Workers AI neurons per film; the free allocation is 10,000 a day and the free plan errors instead of billing past it. Runs sit close to the free plan's 10 ms CPU limit, so the job marks each attempt first and a run that is cut short only delays that film by a day.
 
 **Deploy the job:** `cd workers/hero-art && npx wrangler deploy` (it is not part of the Pages build). Tests: `node --test workers/hero-art/test.mjs`.
+
+---
+
+## Security, sharing and accounts (December 2026)
+
+- **Security headers**: `frontend/public/_headers` sets the CSP and friends for static files; Pages Functions use `shared/securityHeaders.mjs`. Keep the two identical (`tests/securityHeaders.test.mjs` fails otherwise). A new outside origin (image host, embed, script) must be added to the CSP or it will be blocked.
+- **TMDB proxy**: only paths in `ALLOWED_PATH` and query parameters in `ALLOWED_PARAMS` (`shared/tmdbRequest.mjs`) pass. Add a parameter there before using it in the app, or it is silently dropped.
+- **Link previews**: `functions/film/[id].js`, `functions/person/[person_id].js` and `functions/u/[username].js` rewrite index.html's meta tags (`shared/linkPreview.mjs`). Test with `npx wrangler pages dev frontend/dist --compatibility-date 2026-05-03 --binding TMDB_PREVIEW_ORIGIN=https://cscope.pages.dev`.
+- **Region**: one store in `lib/utils/region.js` (`getRegion`, `setRegion`, `useRegion`). Endpoints read it; `App` remounts routes when it changes; `RegionSync` keeps it on the signed-in member's profile.
+- **Profiles**: private by default (`profiles.is_public`); `/u/:username` is public only when switched on. RLS does the gatekeeping (migration 0011). `favorite_film_ids` holds up to four TMDB ids.
+- **Import**: `/import` reads Letterboxd/IMDb CSVs (`lib/import/exports.js`, tested in `tests/`), matches on TMDB, and upserts straight into `watch_history`, `reviews` and `watchlist` under RLS.
+- **PWA**: `public/manifest.webmanifest`, `public/sw.js` (registered in production only), `public/offline.html`. Bump `VERSION` in sw.js to clear caches.
+- **Tests**: `node --test tests/` (proxy rules, header sync, CSV import). CI runs them with lint and build (`.github/workflows/ci.yml`).

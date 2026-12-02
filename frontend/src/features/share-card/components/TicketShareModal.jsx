@@ -142,7 +142,9 @@ const TicketShareModal = ({ film, onClose }) => {
   const fileName = cardFileName(film.title, format);
   const shareText = `${film.title}: ${seatLabel(seat)} out of 5 on CinemaScope${line ? `. “${line}”` : ""}`;
   const onShare = run("Preparing", async (blob) => {
-    const result = await shareOrDownload(blob, fileName, { title: film.title, text: shareText });
+    // The story size goes out as the image alone, so Instagram, Snapchat and
+    // WhatsApp offer it as a story; the square carries a caption.
+    const result = await shareOrDownload(blob, fileName, format === "story" ? {} : { title: film.title, text: shareText });
     return result === "shared" ? "Shared." : result === "downloaded" ? "Sharing isn't available here, so it was downloaded." : "";
   });
   const onDownload = run("Preparing", async (blob) => {
@@ -245,7 +247,7 @@ const TicketShareModal = ({ film, onClose }) => {
           </div>
           <div className="ticket-actions">
             <button type="button" onClick={onShare} disabled={!ready || busy} className="rounded-full bg-white font-body font-semibold text-black transition-colors duration-fast hover:bg-white/85 disabled:opacity-50 cursor-pointer focus-ring" style={{ padding: "0.7rem 1.6rem", fontSize: "0.9rem" }}>
-              Share
+              {format === "story" ? "Share to your story" : "Share"}
             </button>
             <button type="button" onClick={onDownload} disabled={!ready || busy} className="rounded-full border border-white/20 bg-white/[0.06] font-body font-semibold text-white transition-colors duration-fast hover:bg-white/15 disabled:opacity-50 cursor-pointer focus-ring" style={{ padding: "0.7rem 1.1rem", fontSize: "0.9rem" }}>
               Download

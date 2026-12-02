@@ -18,3 +18,13 @@ root.render(
     </SWRConfig>
   </React.StrictMode>
 );
+
+// Installable app and offline page (public/sw.js). Production only: in
+// development a service worker would cache files Vite is still changing.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      /* the site works the same without it */
+    });
+  });
+}

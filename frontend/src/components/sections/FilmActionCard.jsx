@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { BookmarkAddOutlinedIcon, BookmarkAddedIcon, StarRoundedIcon, VisibilityIcon, VisibilityOutlinedIcon } from "@/components/ui/icons";
+import { BookmarkAddOutlinedIcon, BookmarkAddedIcon, FavoriteBorderRoundedIcon, FavoriteRoundedIcon, StarRoundedIcon, VisibilityIcon, VisibilityOutlinedIcon } from "@/components/ui/icons";
 
 import StarRating from "@/components/ui/StarRating";
 import { ShareCardButton } from "@/features/share-card";
 import { useFilmRating } from "@/hooks/useFilmRating";
+import { MAX_FAVOURITES, useMyProfile } from "@/hooks/useMyProfile";
 import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { useWatchlist } from "@/hooks/useWatchlist";
@@ -69,10 +70,13 @@ const FilmActionCard = ({ film }) => {
   const { rating, average, count, isLoading: ratingLoading, rate, clearRating } = useFilmRating(film.id, {
     enabled: isAuthenticated,
   });
+  const { profile, update: updateProfile } = useMyProfile();
   const [status, setStatus] = useState("");
   const [pendingAction, setPendingAction] = useState(null);
 
   const inWatchlist = isAuthenticated && isInWatchlist(film.id);
+  const favourites = profile?.favorite_film_ids ?? [];
+  const isFavourite = favourites.includes(film.id);
   const watched = isAuthenticated && history.some((item) => item.tmdb_id === film.id);
   const payload = {
     tmdb_id: film.id,
@@ -106,6 +110,23 @@ const FilmActionCard = ({ film }) => {
         return "Added to watchlist.";
       },
       "Could not update watchlist."
+    );
+
+  const handleFavourite = () =>
+    run(
+      "favourite",
+      async () => {
+        if (isFavourite) {
+          await updateProfile({ favorite_film_ids: favourites.filter((id) => id !== film.id) });
+          return "Removed from your favourite four.";
+        }
+        if (favourites.length >= MAX_FAVOURITES) {
+          return "Your favourite four is full. Remove one in Profile, under Profile and settings.";
+        }
+        await updateProfile({ favorite_film_ids: [...favourites, film.id] });
+        return `Added to your favourite four (${favourites.length + 1} of ${MAX_FAVOURITES}).`;
+      },
+      "Could not update your favourites."
     );
 
   const handleWatched = () =>
@@ -201,6 +222,14 @@ const FilmActionCard = ({ film }) => {
           icon={BookmarkAddOutlinedIcon}
           activeIcon={BookmarkAddedIcon}
           label="Watchlist"
+        />
+        <ActionToggle
+          active={isFavourite}
+          onClick={isAuthenticated ? handleFavourite : signIn}
+          disabled={(isAuthenticated && !profile) || pendingAction === "favourite"}
+          icon={FavoriteBorderRoundedIcon}
+          activeIcon={FavoriteRoundedIcon}
+          label="Favourite"
         />
       </div>
 

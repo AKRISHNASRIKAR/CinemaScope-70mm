@@ -1,34 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import useSWR from "swr";
 import { KeyboardArrowDownIcon } from "@/components/ui/icons";
 
 import { fetcher } from "@/lib/api/fetcher";
-import { REGION_KEY, nameOf, preferredRegion } from "@/lib/utils/region";
+import { nameOf, setRegion } from "@/lib/utils/region";
+import { useRegion } from "@/hooks/useRegion";
+import { howToWatch, mergeProviders } from "@/lib/utils/providers";
 import { tmdbImage } from "@/lib/utils/tmdbImage";
 
 const MAX_PROVIDERS = 5;
 
-const howToWatch = (kinds) => {
-  if (kinds.includes("Stream")) return "Stream";
-  return kinds.length > 1 ? "Rent or buy" : kinds[0];
-};
-
-/** One row per service, however many ways it offers the film. */
-const mergeProviders = (region) => {
-  const byId = new Map();
-  for (const [key, kind] of [["flatrate", "Stream"], ["free", "Free"], ["ads", "Free with ads"], ["rent", "Rent"], ["buy", "Buy"]]) {
-    for (const provider of region?.[key] ?? []) {
-      const entry = byId.get(provider.provider_id) ?? { ...provider, kinds: [] };
-      entry.kinds.push(kind);
-      byId.set(provider.provider_id, entry);
-    }
-  }
-  return [...byId.values()];
-};
-
 const WhereToWatch = ({ filmId }) => {
   const { data } = useSWR(`/movie/${filmId}/watch/providers`, fetcher, { suspense: true });
-  const [region, setRegion] = useState(preferredRegion);
+  const region = useRegion();
   const regions = data?.results;
 
   const options = useMemo(
@@ -43,14 +27,8 @@ const WhereToWatch = ({ filmId }) => {
 
   const providers = mergeProviders(regions[region]);
 
-  const choose = (event) => {
-    setRegion(event.target.value);
-    try {
-      localStorage.setItem(REGION_KEY, event.target.value);
-    } catch {
-      /* private browsing: the choice just isn't remembered */
-    }
-  };
+  // Changes the region everywhere on the site, not just here.
+  const choose = (event) => setRegion(event.target.value);
 
   return (
     <section aria-labelledby="where-to-watch" style={{ minWidth: "12rem" }}>

@@ -15,6 +15,7 @@ import SEO from "@/components/seo/SEO";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import PageAmbient from "@/components/ui/PageAmbient";
 import { BandSkeleton, FilmDetailHeroSkeleton, PeopleWallSkeleton, StillGridSkeleton } from "@/components/ui/Skeletons";
+import { useRegion } from "@/hooks/useRegion";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { parallelFetcher } from "@/lib/api/fetcher";
 import { backdropUrl, posterUrl } from "@/lib/utils/tmdbImage";
@@ -75,11 +76,16 @@ const FilmContent = ({ id }) => {
   const { data } = useSWR([`/movie/${id}`, `/movie/${id}/release_dates`], parallelFetcher, { suspense: true });
   const [film, releaseDates] = data;
   const { addFilm } = useRecentlyViewed();
+  const region = useRegion();
 
   useEffect(() => { addFilm(film); }, [film, addFilm]);
 
-  const us = releaseDates?.results?.find((entry) => entry.iso_3166_1 === "US");
-  const certification = us?.release_dates?.find((entry) => entry.certification)?.certification || null;
+  // The certificate where the visitor is (U/A in India, 15 in the UK…), else the US one.
+  const certificationIn = (code) =>
+    releaseDates?.results
+      ?.find((entry) => entry.iso_3166_1 === code)
+      ?.release_dates?.find((entry) => entry.certification)?.certification || null;
+  const certification = certificationIn(region) ?? certificationIn("US");
 
   return (
     <>

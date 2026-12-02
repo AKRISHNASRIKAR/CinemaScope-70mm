@@ -6,7 +6,8 @@ import Band from "@/components/ui/Band";
 import BandLink from "@/components/ui/BandLink";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import { fetcher } from "@/lib/api/fetcher";
-import { nameOf, preferredRegion } from "@/lib/utils/region";
+import { nameOf } from "@/lib/utils/region";
+import { useRegion } from "@/hooks/useRegion";
 import { tmdbImage } from "@/lib/utils/tmdbImage";
 
 const SERVICES = 4;
@@ -41,7 +42,7 @@ const RowSkeleton = () => (
 
 /** What's popular on the biggest streaming services in the visitor's country, a row each. */
 const StreamingByService = () => {
-  const region = useMemo(preferredRegion, []);
+  const region = useRegion();
   const { data } = useSWR(`/watch/providers/movie?watch_region=${region}`, fetcher, { suspense: true });
   const services = useMemo(
     () =>

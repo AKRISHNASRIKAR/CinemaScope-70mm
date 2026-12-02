@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import RegionPicker from "@/components/ui/RegionPicker";
 import Clapperboard from "@/components/ui/Clapperboard";
 import { useSession } from "@/hooks/useSession";
 
@@ -76,8 +77,9 @@ const Footer = () => {
               {isAuthenticated ? (
                 <>
                   <FooterLink to="/profile">Profile</FooterLink>
-                  <FooterLink to="/profile#watchlist">Watchlist</FooterLink>
-                  <FooterLink to="/profile#watched">Watched</FooterLink>
+                  <FooterLink to="/profile?tab=watchlist">Watchlist</FooterLink>
+                  <FooterLink to="/profile?tab=watched">Watched</FooterLink>
+                  <FooterLink to="/import">Import from Letterboxd or IMDb</FooterLink>
                 </>
               ) : (
                 <FooterLink to="/login">Sign in</FooterLink>
@@ -108,6 +110,7 @@ const Footer = () => {
               <a href="https://fontawesome.com" target="_blank" rel="noopener noreferrer" className="underline decoration-white/25 underline-offset-2 hover:text-white">Font Awesome</a>.
             </span>
           </p>
+          <RegionPicker label="Showing films for" className="flex-shrink-0" />
           <p className="flex-shrink-0">
             © {year} CinemaScope · Built by{" "}
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="underline decoration-white/25 underline-offset-2 hover:text-white">

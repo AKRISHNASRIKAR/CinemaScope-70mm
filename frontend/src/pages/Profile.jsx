@@ -1,11 +1,14 @@
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import Footer from "@/components/layout/Footer";
-import FilmStillCard from "@/components/sections/FilmStillCard";
+import FavouriteFour from "@/components/profile/FavouriteFour";
+import ProfileSettings from "@/components/profile/ProfileSettings";
+import WatchlistTab from "@/components/profile/WatchlistTab";
 import SEO from "@/components/seo/SEO";
 import FilmTimeline from "@/components/ui/FilmTimeline";
 import { useFilmsById } from "@/hooks/useFilmsById";
+import { useMyProfile } from "@/hooks/useMyProfile";
 import { useMyReviews } from "@/hooks/useMyReviews";
 import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
@@ -21,6 +24,12 @@ const STEPS = ["½", "1", "1½", "2", "2½", "3", "3½", "4", "4½", "5"];
 /** Ratings are stored 1–10 in half stars. */
 const stars = (rating) => "★".repeat(Math.floor(rating / 2)) + (rating % 2 ? "½" : "");
 const starCount = (rating) => STEPS[rating - 1];
+
+const TABS = [
+  { key: "films", label: "Your films" },
+  { key: "watchlist", label: "Watchlist" },
+  { key: "settings", label: "Profile and settings" },
+];
 
 const heading = { fontSize: "clamp(1.9rem, 4vw, 3.4rem)", lineHeight: 0.95, letterSpacing: "-0.04em" };
 
@@ -62,43 +71,6 @@ const Fact = ({ value, label, isRating }) => (
     <p className="font-body text-white/65" style={{ fontSize: "0.8rem", marginTop: "0.3rem" }}>{label}</p>
   </div>
 );
-
-/** Opening dates, then films already out, newest first. */
-const releaseNote = (film, today) => {
-  if (!film.release_date) return undefined;
-  if (film.release_date > today) return `Opens ${monthDay(film.release_date)}`;
-  const weeks = (Date.parse(today) - Date.parse(film.release_date)) / (7 * 864e5);
-  return weeks < 8 ? "In theaters" : undefined;
-};
-
-const Watchlist = ({ items }) => {
-  const ids = useMemo(() => items.map((item) => item.tmdb_id), [items]);
-  const { films, isLoading } = useFilmsById(ids);
-  const today = new Date().toISOString().slice(0, 10);
-  const sorted = useMemo(() => {
-    const upcoming = films.filter((film) => film.release_date > today).sort((a, b) => a.release_date.localeCompare(b.release_date));
-    const out = films.filter((film) => !(film.release_date > today)).sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
-    return [...upcoming, ...out];
-  }, [films, today]);
-
-  if (isLoading) {
-    return (
-      <div className="band-grid" style={{ padding: 0 }} aria-hidden>
-        {items.slice(0, 4).map((item) => (
-          <div key={item.tmdb_id} className="skeleton rounded-card" style={{ aspectRatio: "16 / 9" }} />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="band-grid" style={{ padding: 0 }}>
-      {sorted.map((film) => (
-        <FilmStillCard key={film.id} film={film} detail={releaseNote(film, today)} />
-      ))}
-    </div>
-  );
-};
 
 const RatingChart = ({ reviews }) => {
   const counts = useMemo(() => {
@@ -183,7 +155,11 @@ const RecentReviews = ({ reviews }) => {
 const Profile = () => {
   const { user, isAuthenticated, signOut } = useSession();
   const navigate = useNavigate();
-  const { watchlist, isLoading: watchlistLoading } = useWatchlist({ enabled: isAuthenticated });
+  const { watchlist, isLoading: watchlistLoading, removeFromWatchlist } = useWatchlist({ enabled: isAuthenticated });
+  const { profile } = useMyProfile();
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some((item) => item.key === params.get("tab")) ? params.get("tab") : "films";
+  const chooseTab = (key) => setParams(key === "films" ? {} : { tab: key }, { replace: true });
   const { history, isLoading: historyLoading } = useWatchHistory({ enabled: isAuthenticated, limit: HISTORY_LIMIT });
   const { reviews } = useMyReviews(user?.id, { enabled: isAuthenticated });
 
@@ -226,7 +202,7 @@ const Profile = () => {
 
   const meta = user?.user_metadata ?? {};
   const avatarUrl = meta.avatar_url ?? meta.picture ?? null;
-  const displayName = meta.full_name ?? meta.name ?? user?.email?.split("@")[0] ?? "You";
+  const displayName = profile?.display_name || meta.full_name || meta.name || user?.email?.split("@")[0] || "You";
   const memberSince = new Date(user?.created_at ?? Date.now()).getFullYear();
   const watchedThisYear = months.reduce((sum, month) => sum + month.films.length, 0);
   const average = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length / 2 : null;
@@ -257,7 +233,15 @@ const Profile = () => {
               {displayName}
             </h1>
             <p className="font-body text-white/65" style={{ fontSize: "0.875rem", marginTop: "0.25rem" }}>
-              Member since {memberSince}
+              {profile?.username && <>@{profile.username} · </>}Member since {memberSince}
+              {profile?.is_public && (
+                <>
+                  {" · "}
+                  <Link to={`/u/${profile.username}`} className="underline underline-offset-2 hover:text-white">
+                    Your public profile
+                  </Link>
+                </>
+              )}
             </p>
           </div>
           <button
@@ -276,33 +260,68 @@ const Profile = () => {
           <Fact value={written} label={written === 1 ? "review written" : "reviews written"} />
           <Fact value={watchlistLoading ? "–" : watchlist.length} label="on your watchlist" />
         </div>
+        <nav aria-label="Profile sections" className="flex overflow-x-auto scrollbar-hide border-b border-white/10" style={{ gap: "1.5rem", marginTop: "clamp(1.75rem, 3vw, 2.5rem)" }}>
+          {TABS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => chooseTab(item.key)}
+              aria-current={tab === item.key ? "page" : undefined}
+              className={`flex-shrink-0 border-b-2 font-body font-semibold transition-colors duration-fast cursor-pointer focus-ring ${
+                tab === item.key ? "border-gold text-white" : "border-transparent text-white/55 hover:text-white"
+              }`}
+              style={{ padding: "0.7rem 0", fontSize: "0.92rem", marginBottom: "-1px" }}
+            >
+              {item.label}
+              {item.key === "watchlist" && watchlist.length > 0 && <span className="text-white/45"> {watchlist.length}</span>}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <Band id="watched" tone="cream" title={`Your ${year} in film`} note="Films you marked as watched, by month. Choose a month to see them.">
-        {watchedThisYear ? (
-          <FilmTimeline periods={months} label={`Films watched in ${year}, by month`} tone="cream" axisLabel={(period) => period.short} />
-        ) : (
-          <Empty tone="cream">Mark a film as watched on its page and it lands here.</Empty>
-        )}
-      </Band>
+      {tab === "watchlist" && (
+        <section aria-label="Watchlist" className="page-container" style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+          <WatchlistTab items={watchlist} isLoading={watchlistLoading} onRemove={removeFromWatchlist} />
+        </section>
+      )}
 
-      <Band id="watchlist" tone="dark" title="Watchlist" note={watchlist.length ? "Opening soonest first" : undefined}>
-        {watchlist.length ? <Watchlist items={watchlist} /> : <Empty>Films you save from a film page appear here.</Empty>}
-      </Band>
+      {tab === "settings" && (
+        <section aria-label="Profile and settings" className="page-container" style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+          <ProfileSettings />
+        </section>
+      )}
 
-      <Band id="ratings" tone="cream" title="How you rate" note={reviews.length ? `${reviews.length} ${reviews.length === 1 ? "rating" : "ratings"}` : undefined}>
-        {reviews.length ? (
-          <div className="grid lg:grid-cols-2" style={{ gap: "clamp(2rem, 5vw, 4rem)" }}>
-            <RatingChart reviews={reviews} />
-            <div>
-              <h3 className="font-body font-semibold text-ink-muted" style={{ fontSize: "0.82rem", marginBottom: "1rem" }}>Recent reviews</h3>
-              <RecentReviews reviews={reviews} />
-            </div>
-          </div>
-        ) : (
-          <Empty tone="cream">Rate a film on its page to start your chart.</Empty>
-        )}
-      </Band>
+      {tab === "films" && profile?.favorite_film_ids?.length > 0 && (
+        <Band id="favourites" tone="dark" title="Favourite four">
+          <FavouriteFour ids={profile.favorite_film_ids} />
+        </Band>
+      )}
+
+      {tab === "films" && (
+        <>
+          <Band id="watched" tone="cream" title={`Your ${year} in film`} note="Films you marked as watched, by month. Choose a month to see them.">
+            {watchedThisYear ? (
+              <FilmTimeline periods={months} label={`Films watched in ${year}, by month`} tone="cream" axisLabel={(period) => period.short} />
+            ) : (
+              <Empty tone="cream">Mark a film as watched on its page and it lands here.</Empty>
+            )}
+          </Band>
+
+          <Band id="ratings" tone="cream" title="How you rate" note={reviews.length ? `${reviews.length} ${reviews.length === 1 ? "rating" : "ratings"}` : undefined}>
+            {reviews.length ? (
+              <div className="grid lg:grid-cols-2" style={{ gap: "clamp(2rem, 5vw, 4rem)" }}>
+                <RatingChart reviews={reviews} />
+                <div>
+                  <h3 className="font-body font-semibold text-ink-muted" style={{ fontSize: "0.82rem", marginBottom: "1rem" }}>Recent reviews</h3>
+                  <RecentReviews reviews={reviews} />
+                </div>
+              </div>
+            ) : (
+              <Empty tone="cream">Rate a film on its page to start your chart.</Empty>
+            )}
+          </Band>
+        </>
+      )}
 
       <Footer />
     </div>

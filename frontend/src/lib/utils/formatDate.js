@@ -16,6 +16,8 @@ export const year = (dateStr) => (dateStr ? dateStr.slice(0, 4) : undefined);
 /* ISO dates are calendar days, so compare them as local days rather than as
    UTC midnights (which land on the previous day west of Greenwich). */
 const localDay = (dateStr) => {
+  // Timestamps (watched_at, updated_at) are read in the visitor's time zone.
+  if (dateStr.length > 10) return new Date(dateStr);
   const [y, m, d] = dateStr.split("-").map(Number);
   return new Date(y, m - 1, d);
 };
