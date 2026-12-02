@@ -99,29 +99,74 @@ export const FilmGridSkeleton = ({ count = 12 }) => (
   </div>
 );
 
-/* ── Ported from the standalone frontend ──────────────────────── */
-export const TrendingRowSkeleton = ({ count = 6 }) => (
-  <section className="w-full bg-base" style={{ paddingTop: "clamp(1.5rem,3vw,2.5rem)", paddingBottom: "clamp(0.5rem,1vw,1rem)" }}>
-    <div className="center-container">
-      <div
-        className="border-b border-white/[0.08]"
-        style={{ paddingBottom: "clamp(0.5rem,1vh,0.75rem)", marginBottom: "clamp(0.85rem,1.8vh,1.25rem)" }}
-      >
-        <div className="skeleton rounded" style={{ height: "0.6rem", width: "4rem", marginBottom: "0.5rem" }} />
-        <div className="skeleton rounded" style={{ height: "clamp(1.1rem,2vw,1.6rem)", width: "9rem" }} />
-      </div>
+/* ── Bands (home, genre, in theaters) ──────────────────────────────
+   Each matches its section's layout so nothing jumps when data lands. */
+const block = (tone) => (tone === "cream" ? "skeleton-cream" : "skeleton");
 
-      <div className="flex overflow-hidden pb-2" style={{ gap: "clamp(0.75rem,1.5vw,1.25rem)" }}>
-        {Array.from({ length: count }).map((_, i) => (
-          <div key={i} className="flex-shrink-0 flex flex-col" style={{ width: "clamp(118px, 13vw, 190px)" }}>
-            <div className="aspect-[2/3] rounded-card bg-white/5">
-              <Shimmer showIcon />
-            </div>
-            <div className="skeleton rounded" style={{ height: "0.7rem", width: "75%", marginTop: "clamp(0.4rem,0.8vh,0.6rem)" }} />
-            <div className="skeleton rounded mt-1" style={{ height: "0.55rem", width: "45%" }} />
-          </div>
-        ))}
-      </div>
+export const BandSkeleton = ({ tone = "dark", children }) => (
+  <section
+    aria-hidden
+    className={`band w-full ${tone === "cream" ? "bg-section-light" : "bg-section-dark"}`}
+    style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}
+  >
+    <div style={{ padding: "0 var(--band-gutter)" }}>
+      <div className={`${block(tone)} rounded`} style={{ height: "clamp(1.9rem, 4vw, 3.2rem)", width: "min(22rem, 60%)" }} />
+      <div className={`${block(tone)} rounded`} style={{ height: "0.8rem", width: "14rem", marginTop: "0.8rem" }} />
+      <div style={{ marginTop: "clamp(1.5rem, 2.5vw, 2rem)" }}>{children}</div>
     </div>
   </section>
+);
+
+const StillBlock = ({ tone, lines = true }) => (
+  <div>
+    <div className={`${block(tone)} rounded-card`} style={{ aspectRatio: "16 / 9" }} />
+    {lines && (
+      <>
+        <div className={`${block(tone)} rounded`} style={{ height: "0.8rem", width: "70%", marginTop: "0.65rem" }} />
+        <div className={`${block(tone)} rounded`} style={{ height: "0.65rem", width: "40%", marginTop: "0.4rem" }} />
+      </>
+    )}
+  </div>
+);
+
+export const StillGridSkeleton = ({ tone = "dark", count = 8 }) => (
+  <div className="band-grid" style={{ padding: 0 }} aria-hidden>
+    {Array.from({ length: count }, (_, i) => (
+      <StillBlock key={i} tone={tone} />
+    ))}
+  </div>
+);
+
+export const BentoSkeleton = ({ tone = "cream" }) => (
+  <div className="film-bento" aria-hidden>
+    {Array.from({ length: 5 }, (_, i) => (
+      <div key={i} className={`film-bento-tile ${i === 0 ? "is-lead" : ""} ${block(tone)}`} style={{ boxShadow: "none" }} />
+    ))}
+  </div>
+);
+
+export const RankingSkeleton = ({ count = 10 }) => (
+  <div className="genre-ranking" aria-hidden>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex items-center" style={{ gap: "1rem", padding: "0.6rem 0" }}>
+        <div className="skeleton rounded" style={{ width: "3.2rem", height: "2.4rem" }} />
+        <div className="skeleton rounded-card" style={{ width: "clamp(6.5rem, 11vw, 9.5rem)", aspectRatio: "16 / 9" }} />
+        <div className="flex-1">
+          <div className="skeleton rounded" style={{ height: "0.85rem", width: "60%" }} />
+          <div className="skeleton rounded" style={{ height: "0.65rem", width: "20%", marginTop: "0.45rem" }} />
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+export const PosterRowSkeleton = ({ tone = "dark", count = 7, width = "clamp(7rem, 10vw, 8.5rem)" }) => (
+  <div className="flex overflow-hidden" style={{ gap: "clamp(0.8rem, 1.3vw, 1.1rem)" }} aria-hidden>
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex-shrink-0" style={{ width }}>
+        <div className={`${block(tone)} rounded-card`} style={{ aspectRatio: "2 / 3" }} />
+        <div className={`${block(tone)} rounded`} style={{ height: "0.75rem", width: "80%", marginTop: "0.6rem" }} />
+      </div>
+    ))}
+  </div>
 );

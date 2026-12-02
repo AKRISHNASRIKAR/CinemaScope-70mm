@@ -15,10 +15,8 @@ import { monthDay } from "@/lib/utils/formatDate";
 
 const EASE = [0.16, 1, 0.3, 1];
 
-/* How long each film stays before the next comes round, and the dots that
-   count it down under the film being shown. */
+/* How long each film stays before the next comes round. */
 const ROTATE_MS = 3000;
-const TIMER_DOTS = 6;
 const BILLING_SIZE = "clamp(1.3rem, 2.3vw, 2.1rem)";
 
 const preload = (src) =>
@@ -47,7 +45,7 @@ const Artwork = ({ film, still, reduceMotion }) => {
 };
 
 /* ── One film in the row of openings ───────────────────────────── */
-const OpeningButton = ({ film, isActive, onSelect, timing }) => {
+const OpeningButton = ({ film, isActive, onSelect }) => {
   const { logo, isLoading } = useFilmImages(film);
 
   return (
@@ -78,22 +76,6 @@ const OpeningButton = ({ film, isActive, onSelect, timing }) => {
       </span>
       <span className={`font-body font-medium ${isActive ? "text-gold" : "text-white"}`} style={{ fontSize: "0.9rem" }}>
         {monthDay(film.release_date)}
-      </span>
-      {/* Time left before the next film: the dots light up one by one */}
-      <span aria-hidden className="flex justify-center" style={{ gap: "5px", height: "5px", visibility: isActive && timing ? "visible" : "hidden" }}>
-        {Array.from({ length: TIMER_DOTS }, (_, index) => (
-          <span
-            key={`${timing?.key}-${index}`}
-            className="opening-dot block rounded-full"
-            style={{
-              width: "5px",
-              height: "5px",
-              animationDelay: `${(index * ROTATE_MS) / TIMER_DOTS}ms`,
-              animationPlayState: timing?.paused ? "paused" : "running",
-              animationName: isActive && timing ? "opening-dot" : "none",
-            }}
-          />
-        ))}
       </span>
     </button>
   );
@@ -282,10 +264,42 @@ const OpeningNightHero = ({ films, pending = false }) => {
                   film={film}
                   isActive={film.id === active.id}
                   onSelect={select}
-                  timing={rotates ? { key: active.id, paused: holding } : null}
                 />
               ))}
             </div>
+          </div>
+        )}
+
+        {/* One dot per film, centred under the hero. The current film's dot
+            stretches and fills over its time on screen; any dot jumps to its film. */}
+        {!pending && byDate.length > 1 && (
+          <div className="flex items-center justify-center" style={{ gap: "0.5rem" }} role="group" aria-label="Films in the hero">
+            {byDate.map((film, index) => {
+              const isActive = film.id === active.id;
+              return (
+                <button
+                  key={film.id}
+                  type="button"
+                  onClick={() => select(film)}
+                  aria-label={`${film.title}, ${index + 1} of ${byDate.length}`}
+                  aria-current={isActive ? "true" : undefined}
+                  className={`hero-pager-dot cursor-pointer focus-ring ${isActive ? "is-active" : ""}`}
+                >
+                  {isActive && (
+                    <span
+                      key={active.id}
+                      aria-hidden
+                      className="hero-pager-fill"
+                      style={
+                        rotates
+                          ? { animation: `opening-progress ${ROTATE_MS}ms linear forwards`, animationPlayState: holding ? "paused" : "running" }
+                          : { transform: "scaleX(1)" }
+                      }
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

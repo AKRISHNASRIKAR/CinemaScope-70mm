@@ -4,17 +4,19 @@ import useSWR from "swr";
 import { comingSoonEndpoint } from "@/lib/api/endpoints";
 import { fetcher } from "@/lib/api/fetcher";
 
-import ComingSoonSection from "@/components/sections/ComingSoonSection";
-import FreshTrailersSection from "@/components/sections/FreshTrailersSection";
 import Hero from "@/components/sections/Hero";
-import InTheatersSection from "@/components/sections/InTheatersSection";
+import ComingSoonWeeks from "@/components/sections/home/ComingSoonWeeks";
+import FreshTrailers from "@/components/sections/home/FreshTrailers";
+import GenreBrowser from "@/components/sections/home/GenreBrowser";
+import HomeInTheaters from "@/components/sections/home/HomeInTheaters";
+import PeopleInFocus from "@/components/sections/home/PeopleInFocus";
+import StreamingByService from "@/components/sections/home/StreamingByService";
+import TopTen from "@/components/sections/home/TopTen";
 import OpeningNightHero from "@/components/sections/OpeningNightHero";
-import PeopleInFocusSection from "@/components/sections/PeopleInFocusSection";
-import StreamingSection from "@/components/sections/StreamingSection";
 import Footer from "@/components/layout/Footer";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import SEO from "@/components/seo/SEO";
-import { HomeHeroSkeleton, TrendingRowSkeleton } from "@/components/ui/Skeletons";
+import { BandSkeleton, BentoSkeleton, HomeHeroSkeleton, PosterRowSkeleton, StillGridSkeleton } from "@/components/ui/Skeletons";
 import { useHeroFilms } from "@/hooks/useHeroFilms";
 import { loadSharedArt } from "@/lib/heroArt";
 import { useSession } from "@/hooks/useSession";
@@ -29,7 +31,7 @@ const HERO_CANDIDATES = 14;
 loadSharedArt();
 
 const OpeningNightSection = () => {
-  // Same request as ComingSoonSection, so the two share one fetch.
+  // Same request as the trailers section, so the two share one fetch.
   const { data } = useSWR(comingSoonEndpoint(), fetcher, { suspense: true });
   const films = useMemo(
     () => (data?.results ?? []).filter((film) => film.backdrop_path && film.release_date).slice(0, HERO_CANDIDATES),
@@ -139,33 +141,44 @@ const Home = () => {
         </Suspense>
       </ErrorBoundary>
 
+      {/* Below the hero: cream and dark take turns. Each section loads on its own. */}
       <ErrorBoundary>
-        <Suspense fallback={<TrendingRowSkeleton />}>
-          <ComingSoonSection />
+        <Suspense fallback={<BandSkeleton tone="cream"><BentoSkeleton /></BandSkeleton>}>
+          <HomeInTheaters />
         </Suspense>
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={<TrendingRowSkeleton count={3} />}>
-          <InTheatersSection />
+        <Suspense fallback={<BandSkeleton><PosterRowSkeleton /></BandSkeleton>}>
+          <TopTen />
         </Suspense>
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={<TrendingRowSkeleton />}>
-          <PeopleInFocusSection />
+        <Suspense fallback={<BandSkeleton tone="cream"><StillGridSkeleton tone="cream" count={4} /></BandSkeleton>}>
+          <ComingSoonWeeks />
         </Suspense>
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={<TrendingRowSkeleton count={3} />}>
-          <FreshTrailersSection />
+        <GenreBrowser />
+      </ErrorBoundary>
+
+      <ErrorBoundary>
+        <Suspense fallback={<BandSkeleton tone="cream"><PosterRowSkeleton tone="cream" width="clamp(8.5rem, 12vw, 10rem)" /></BandSkeleton>}>
+          <PeopleInFocus />
         </Suspense>
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={<TrendingRowSkeleton count={3} />}>
-          <StreamingSection />
+        <Suspense fallback={<BandSkeleton><StillGridSkeleton count={3} /></BandSkeleton>}>
+          <FreshTrailers />
+        </Suspense>
+      </ErrorBoundary>
+
+      <ErrorBoundary>
+        <Suspense fallback={<BandSkeleton tone="cream"><StillGridSkeleton tone="cream" count={3} /></BandSkeleton>}>
+          <StreamingByService />
         </Suspense>
       </ErrorBoundary>
 

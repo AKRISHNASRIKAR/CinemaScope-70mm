@@ -17,6 +17,7 @@ const SearchPage  = lazy(() => import("@/pages/SearchPage"));
 const Person      = lazy(() => import("@/pages/Person"));
 const GenrePage   = lazy(() => import("@/pages/GenrePage"));
 const ComparePage = lazy(() => import("@/pages/ComparePage"));
+const InTheatersPage = lazy(() => import("@/pages/InTheatersPage"));
 const NotFound    = lazy(() => import("@/pages/NotFound"));
 
 const HEADER_ROUTE_PATTERNS = [
@@ -62,6 +63,7 @@ const AppRoutes = () => {
           <Route path="/person/:person_id" element={<Person />} />
           <Route path="/genre/:id"      element={<GenrePage />} />
           <Route path="/compare"        element={<ComparePage />} />
+          <Route path="/in-theaters"    element={<InTheatersPage />} />
 
           {/* Protected routes — account-specific data only */}
           <Route path="/profile"        element={<ProtectedRoute><Profile /></ProtectedRoute>} />

@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import useSWR from "swr";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
@@ -8,53 +8,25 @@ import FilmBento from "@/components/sections/FilmBento";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
 import BackButton from "@/components/ui/BackButton";
+import { bandHeading } from "@/components/ui/Band";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
+import Pagination from "@/components/ui/Pagination";
+import { BandSkeleton, BentoSkeleton, RankingSkeleton, StillGridSkeleton } from "@/components/ui/Skeletons";
 import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { fetcher } from "@/lib/api/fetcher";
 import { GENRE_MAP } from "@/lib/constants";
+import { GENRES, GENRE_BLURBS } from "@/lib/constants/genres";
+import { inTheatersEndpoint } from "@/lib/api/endpoints";
 import { monthDay } from "@/lib/utils/formatDate";
 import { backdropUrl } from "@/lib/utils/tmdbImage";
 
 /* Every list goes through /discover/movie: TMDB's curated lists
    (/movie/now_playing, /movie/top_rated) ignore `with_genres`. */
 
-const GENRES = Object.entries(GENRE_MAP)
-  .filter(([id]) => id !== "10770") // TV Movie
-  .map(([id, name]) => ({ id: Number(id), name }));
-
-/* One line about each genre, under its name. */
-const BLURBS = {
-  28: "Chases, fights and the people who run toward trouble.",
-  12: "Long journeys, strange places and what people find there.",
-  16: "Drawn, modelled and moved one frame at a time.",
-  35: "Films made to make you laugh.",
-  80: "Crimes, the people who commit them and the people who chase them.",
-  99: "Real people, real events, as they happened.",
-  18: "People under pressure, choices that cost something.",
-  10751: "Films the whole family can watch together.",
-  14: "Magic, myths and worlds that never were.",
-  36: "The past, told through the people who lived it.",
-  27: "Films made to frighten you.",
-  10402: "Stories told through music and the people who make it.",
-  9648: "Puzzles, secrets and somebody who wants the truth.",
-  10749: "Falling in love, and everything that gets in the way.",
-  878: "Science, the future and what they do to us.",
-  53: "Suspense that keeps tightening until the end.",
-  10752: "Soldiers, civilians and the wars that changed them.",
-  37: "The frontier, the law and those who live outside it.",
-};
-
 const iso = (date) => date.toISOString().slice(0, 10);
 const today = () => iso(new Date());
-const monthsAgo = (count) => {
-  const date = new Date();
-  date.setMonth(date.getMonth() - count);
-  return iso(date);
-};
 
-/* Theatrical (2) or digital (3) release; %7C is an encoded `|`, TMDB's OR. */
-const IN_THEATERS = `&with_release_type=2%7C3&primary_release_date.gte=${monthsAgo(1)}&primary_release_date.lte=${today()}`;
 const RANKING_MIN_VOTES = 1000;
 const RATED_MIN_VOTES = 300;
 
@@ -76,7 +48,6 @@ const DECADES = [
 
 const discover = (genreId, query) => `/discover/movie?with_genres=${genreId}&include_adult=false&${query}`;
 
-const bandHeading = { fontSize: "clamp(1.9rem, 4vw, 3.4rem)", lineHeight: 0.95, letterSpacing: "-0.04em" };
 
 /* ── Hero: four stills, the genre's name, and every other genre ─── */
 const GenreHero = ({ genreId, name }) => {
@@ -108,9 +79,9 @@ const GenreHero = ({ genreId, name }) => {
         <h1 className="font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(3.25rem, 11vw, 10.5rem)", lineHeight: 0.85, letterSpacing: "-0.045em" }}>
           {name}
         </h1>
-        {BLURBS[genreId] && (
+        {GENRE_BLURBS[genreId] && (
           <p className="font-body text-white/85" style={{ fontSize: "clamp(0.95rem, 1.3vw, 1.125rem)", marginTop: "clamp(0.9rem, 1.6vw, 1.25rem)" }}>
-            {BLURBS[genreId]}
+            {GENRE_BLURBS[genreId]}
           </p>
         )}
         <nav aria-label="Genres" className="w-full" style={{ marginTop: "clamp(1.25rem, 2.2vw, 1.75rem)" }}>
@@ -141,14 +112,21 @@ const GenreHero = ({ genreId, name }) => {
 
 const HeroSkeleton = () => <div className="bg-base" style={{ minHeight: "clamp(26rem, 62svh, 38rem)" }} aria-hidden />;
 
-/* ── In theaters now (cream): one film large, four beside it ──── */
-const InTheaters = ({ genreId }) => {
-  const { data } = useSWR(discover(genreId, `sort_by=popularity.desc${IN_THEATERS}`), fetcher, { suspense: true });
-  const films = (data?.results ?? []).filter((film) => film.backdrop_path).slice(0, 5);
+/* ── In theaters now (cream): five films, five more on request, then the full list ── */
+const BENTO_COUNT = 5;
+
+const InTheaters = ({ genreId, name, isWatched }) => {
+  const { data } = useSWR(inTheatersEndpoint(genreId), fetcher, { suspense: true });
+  const [expanded, setExpanded] = useState(false);
+  const films = (data?.results ?? []).filter((film) => film.backdrop_path);
   if (!films.length) return null;
 
+  const more = films.slice(BENTO_COUNT, BENTO_COUNT * 2);
+  const hasMore = more.length > 0 || (data?.total_results ?? 0) > BENTO_COUNT;
+  const action = "rounded-full bg-ink font-body font-semibold text-white transition-opacity duration-fast hover:opacity-85 cursor-pointer focus-ring";
+
   return (
-    <section aria-labelledby="genre-in-theaters-heading" className="band w-full bg-section-light text-ink" style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}>
+    <section id="genre-in-theaters" aria-labelledby="genre-in-theaters-heading" className="band w-full bg-section-light text-ink" style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}>
       <div style={{ padding: "0 var(--band-gutter)" }}>
         <h2 id="genre-in-theaters-heading" className="font-wordmark font-black uppercase" style={bandHeading}>
           In theaters now
@@ -157,6 +135,28 @@ const InTheaters = ({ genreId }) => {
           Playing this month, most watched first
         </p>
         <FilmBento films={films} detailFor={(film) => `In cinemas since ${monthDay(film.release_date)}`} />
+
+        {expanded && more.length > 0 && (
+          <div className="band-grid" style={{ padding: 0, marginTop: "clamp(1.5rem, 2.5vw, 2rem)" }}>
+            {more.map((film) => (
+              <FilmStillCard key={film.id} film={film} tone="cream" detail={`Since ${monthDay(film.release_date)}`} watched={isWatched(film.id)} />
+            ))}
+          </div>
+        )}
+
+        {hasMore && (
+          <div className="flex justify-center" style={{ marginTop: "clamp(1.5rem, 2.5vw, 2rem)" }}>
+            {!expanded && more.length > 0 ? (
+              <button type="button" onClick={() => setExpanded(true)} aria-expanded={false} className={action} style={{ padding: "0.75rem 1.75rem", fontSize: "0.875rem" }}>
+                Show {more.length} more
+              </button>
+            ) : (
+              <Link to={`/in-theaters?genre=${genreId}`} className={action} style={{ padding: "0.75rem 1.75rem", fontSize: "0.875rem" }}>
+                See every {name.toLowerCase()} film in theaters
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -210,29 +210,10 @@ const HighestRated = ({ genreId }) => {
   );
 };
 
-/* ── Every film in the genre (cream grid) ──────────────────────── */
-const AllFilmsGrid = ({ genreId, sort, decade, isWatched }) => {
-  const url = discover(genreId, `${sort.query}${decade.query}`);
-  const { data } = useSWR(`${url}&page=1`, fetcher, { suspense: true });
-  const [extra, setExtra] = useState([]);
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-
-  const loadMore = useCallback(async () => {
-    setLoading(true);
-    try {
-      const next = await fetcher(`${url}&page=${page + 1}`);
-      setExtra((current) => [...current, ...(next?.results ?? [])]);
-      setPage(page + 1);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, url]);
-
-  const films = useMemo(() => {
-    const seen = new Set();
-    return [...(data?.results ?? []), ...extra].filter((film) => !seen.has(film.id) && seen.add(film.id));
-  }, [data, extra]);
+/* ── Every film in the genre (cream grid), a page at a time ──── */
+const AllFilmsPage = ({ genreId, sort, decade, page, onPage, isWatched }) => {
+  const { data } = useSWR(`${discover(genreId, `${sort.query}${decade.query}`)}&page=${page}`, fetcher, { suspense: true });
+  const films = data?.results ?? [];
 
   if (!films.length) {
     return <p className="font-body text-ink-muted" style={{ fontSize: "0.95rem" }}>No films match. Try another decade.</p>;
@@ -245,38 +226,31 @@ const AllFilmsGrid = ({ genreId, sort, decade, isWatched }) => {
           <FilmStillCard key={film.id} film={film} tone="cream" watched={isWatched(film.id)} />
         ))}
       </div>
-      {page < (data?.total_pages ?? 1) && (
-        <div className="flex justify-center" style={{ marginTop: "clamp(1.75rem, 3vw, 2.5rem)" }}>
-          <button
-            type="button"
-            onClick={loadMore}
-            disabled={loading}
-            aria-busy={loading}
-            className="rounded-full bg-ink font-body font-semibold text-white transition-opacity duration-fast hover:opacity-85 disabled:opacity-50 cursor-pointer focus-ring"
-            style={{ padding: "0.75rem 1.75rem", fontSize: "0.875rem" }}
-          >
-            {loading ? "Loading…" : "Show 20 more"}
-          </button>
-        </div>
-      )}
+      <div style={{ marginTop: "clamp(1.75rem, 3vw, 2.5rem)" }}>
+        <Pagination page={page} totalPages={data?.total_pages ?? 1} onChange={onPage} tone="cream" label="Pages of films" />
+      </div>
     </>
   );
 };
 
-const GridSkeleton = () => (
-  <div className="band-grid" style={{ padding: 0 }} aria-hidden>
-    {Array.from({ length: 8 }, (_, index) => (
-      <div key={index} className="skeleton rounded-card" style={{ aspectRatio: "16 / 9", opacity: 0.5 }} />
-    ))}
-  </div>
-);
-
+/* Most watched, any decade, page one: every visit starts here. */
 const AllFilms = ({ genreId, name, isWatched }) => {
   const [sort, setSort] = useState(SORTS[0]);
   const [decade, setDecade] = useState(DECADES[0]);
+  const [page, setPage] = useState(1);
+  const sectionRef = useRef(null);
+
+  const choose = (apply) => {
+    apply();
+    setPage(1);
+  };
+  const goTo = (next) => {
+    setPage(next);
+    sectionRef.current?.scrollIntoView({ block: "start" });
+  };
 
   return (
-    <section aria-labelledby="genre-all-heading" className="band w-full bg-section-light text-ink" style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}>
+    <section ref={sectionRef} id="genre-all" aria-labelledby="genre-all-heading" className="band w-full bg-section-light text-ink" style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}>
       <div style={{ padding: "0 var(--band-gutter)" }}>
         <h2 id="genre-all-heading" className="font-wordmark font-black uppercase" style={bandHeading}>
           Every {name.toLowerCase()} film
@@ -291,7 +265,7 @@ const AllFilms = ({ genreId, name, isWatched }) => {
                   type="button"
                   role="radio"
                   aria-checked={isActive}
-                  onClick={() => setSort(option)}
+                  onClick={() => choose(() => setSort(option))}
                   className={`rounded-full font-body transition-colors duration-fast cursor-pointer focus-ring ${
                     isActive ? "bg-ink font-semibold text-white" : "font-medium text-ink/75 hover:text-ink"
                   }`}
@@ -306,7 +280,7 @@ const AllFilms = ({ genreId, name, isWatched }) => {
             <span className="text-ink-muted">Decade</span>
             <select
               value={decade.label}
-              onChange={(event) => setDecade(DECADES.find((option) => option.label === event.target.value))}
+              onChange={(event) => choose(() => setDecade(DECADES.find((option) => option.label === event.target.value)))}
               className="bg-transparent font-semibold text-ink outline-none cursor-pointer"
             >
               {DECADES.map((option) => (
@@ -316,8 +290,8 @@ const AllFilms = ({ genreId, name, isWatched }) => {
           </label>
         </div>
         <ErrorBoundary>
-          <Suspense fallback={<GridSkeleton />}>
-            <AllFilmsGrid key={`${genreId}${sort.label}${decade.label}`} genreId={genreId} sort={sort} decade={decade} isWatched={isWatched} />
+          <Suspense fallback={<StillGridSkeleton tone="cream" count={20} />}>
+            <AllFilmsPage genreId={genreId} sort={sort} decade={decade} page={page} onPage={goTo} isWatched={isWatched} />
           </Suspense>
         </ErrorBoundary>
       </div>
@@ -351,13 +325,13 @@ const GenrePage = () => {
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={null}>
-          <InTheaters genreId={genreId} />
+        <Suspense fallback={<BandSkeleton tone="cream"><BentoSkeleton /></BandSkeleton>}>
+          <InTheaters key={genreId} genreId={genreId} name={name} isWatched={isWatched} />
         </Suspense>
       </ErrorBoundary>
 
       <ErrorBoundary>
-        <Suspense fallback={null}>
+        <Suspense fallback={<BandSkeleton><RankingSkeleton /></BandSkeleton>}>
           <HighestRated genreId={genreId} />
         </Suspense>
       </ErrorBoundary>

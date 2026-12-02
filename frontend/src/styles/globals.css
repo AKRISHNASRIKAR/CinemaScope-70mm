@@ -418,19 +418,37 @@ body {
 }
 
 /* ── Home hero: opening night ─────────────────────────────────── */
-/* A dot of the countdown under the film being shown. */
-.opening-dot {
-  background: #fff;
-  opacity: 0.25;
-  animation-duration: 260ms;
-  animation-timing-function: var(--ease-snap);
-  animation-fill-mode: both;
+/* The hero's pager: a dot per film, the current one a pill that fills. */
+.hero-pager-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.35);
+  overflow: hidden;
+  transition: width var(--duration-normal) var(--ease-snap), background var(--duration-fast) ease;
 }
 
-@keyframes opening-dot {
-  from { opacity: 0.25; transform: scale(0.7); background: #fff; }
-  60% { transform: scale(1.35); }
-  to { opacity: 1; transform: scale(1); background: var(--color-gold); }
+.hero-pager-dot:hover {
+  background: rgb(255 255 255 / 0.65);
+}
+
+.hero-pager-dot.is-active {
+  width: 2.25rem;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.hero-pager-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-gold);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+@keyframes opening-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 .opening-hero {
@@ -454,6 +472,13 @@ body {
     #1c1c1c 50%,
     #111111 75%
   );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* The same shimmer on the cream bands. */
+.skeleton-cream {
+  background: linear-gradient(90deg, #e9e9e3 25%, #f0f0ea 50%, #e9e9e3 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite linear;
 }
@@ -692,4 +717,216 @@ section[id] {
     grid-row: span 2;
     aspect-ratio: auto;
   }
+}
+
+/* ── Home: top ten ─────────────────────────────────────────────── */
+.top-ten {
+  display: flex;
+  gap: clamp(0.25rem, 1vw, 0.75rem);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  margin: 0 calc(var(--band-gutter) * -1);
+  padding: 0 var(--band-gutter) 0.5rem;
+  scroll-padding-inline: var(--band-gutter);
+}
+
+.top-ten > li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.top-ten-number {
+  font-family: var(--font-wordmark);
+  font-weight: 900;
+  font-size: clamp(6rem, 11vw, 10.5rem);
+  line-height: 0.78;
+  letter-spacing: -0.08em;
+  color: var(--color-section-dark);
+  -webkit-text-stroke: 2px rgb(255 255 255 / 0.55);
+  margin-right: -0.9rem;
+}
+
+.top-ten-poster {
+  position: relative;
+  width: clamp(7rem, 9.5vw, 8.75rem);
+  aspect-ratio: 2 / 3;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+}
+
+/* ── Home: coming soon, a column of cards per week ────────────────
+   A week spans one column per two films and holds two rows, so busy
+   weeks grow sideways rather than down. */
+.weeks {
+  --wk-gap: clamp(0.8rem, 1.3vw, 1.1rem);
+  --wk-cols: 4;
+  --wk-col: calc((100cqw - 2 * var(--band-gutter) - (var(--wk-cols) - 1) * var(--wk-gap)) / var(--wk-cols));
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.75rem, 3vw, 2.5rem) var(--wk-gap);
+}
+
+.week {
+  width: calc(min(var(--span), var(--wk-cols)) * var(--wk-col) + (min(var(--span), var(--wk-cols)) - 1) * var(--wk-gap));
+}
+
+.week-films {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), auto);
+  grid-auto-columns: var(--wk-col);
+  gap: clamp(1.1rem, 2vw, 1.5rem) var(--wk-gap);
+}
+
+@media (max-width: 47.99rem) {
+  .weeks {
+    --wk-cols: 2;
+  }
+
+  .week {
+    width: 100%;
+  }
+
+  .week-films {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Home: browse by genre ─────────────────────────────────────── */
+.genre-browser {
+  display: grid;
+  gap: 1rem;
+}
+
+.genre-list {
+  display: none;
+}
+
+.genre-card {
+  min-height: clamp(22rem, 34vw, 26rem);
+  border-radius: var(--radius-card, 0.75rem);
+}
+
+@media (min-width: 64rem) {
+  .genre-browser {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: stretch;
+  }
+
+  .genre-chips {
+    display: none;
+  }
+
+  .genre-list {
+    display: block;
+    max-height: clamp(22rem, 34vw, 26rem);
+    overflow-y: auto;
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  }
+}
+
+.genre-list-item {
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  color: rgb(255 255 255 / 0.28);
+  padding: 0.05em 0 0.05em 1rem;
+  border-left: 3px solid transparent;
+  transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease;
+}
+
+.genre-list-item:hover {
+  color: rgb(255 255 255 / 0.6);
+}
+
+.genre-list-item.is-active {
+  color: #fff;
+  border-left-color: var(--color-gold);
+}
+
+/* ── Home: people in focus ─────────────────────────────────────── */
+.people-row {
+  display: flex;
+  gap: clamp(0.8rem, 1.3vw, 1.1rem);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  margin: 0 calc(var(--band-gutter) * -1);
+  padding: 0 var(--band-gutter) 1.5rem;
+  scroll-padding-inline: var(--band-gutter);
+}
+
+.people-row > li {
+  flex: 0 0 clamp(8.5rem, 12vw, 10rem);
+  min-width: 0; /* a long title is cut short, not allowed to widen the card */
+  scroll-snap-align: start;
+}
+
+/* ── Home: trailers, one large and a list ──────────────────────── */
+.trailers {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.trailer-featured {
+  aspect-ratio: 16 / 9;
+}
+
+@media (min-width: 64rem) {
+  .trailers {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* ── Home: streaming, a row per service ────────────────────────── */
+.service-row {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.service-films {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 1fr);
+  gap: clamp(0.8rem, 1.3vw, 1.1rem);
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 64rem) {
+  .service-row {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .service-row > h3 {
+    padding-top: 0.4rem;
+  }
+
+  .service-films {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+
+/* An image box with a fixed shape: whatever the image's own size, it fills
+   the box rather than stretching it. */
+.media-fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.media-fill > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.people-row,
+.top-ten {
+  align-items: flex-start;
 }
