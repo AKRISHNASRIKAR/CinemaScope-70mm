@@ -84,7 +84,7 @@ const FilmContent = ({ id }) => {
   return (
     <>
       <FilmSEO film={film} />
-      <PageAmbient src={posterUrl(film.poster_path, "w92")} />
+      <PageAmbient src={posterUrl(film.poster_path, "w154")} />
 
       <FilmHero film={film} certification={certification} />
 

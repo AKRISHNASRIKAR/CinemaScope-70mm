@@ -80,18 +80,20 @@ body {
   filter: blur(48px) brightness(0.5);
 }
 
+/* Full width, edge to edge; a tall cap crops a little top and bottom
+   rather than leaving bands at the sides. */
 .fitted-art {
-  --art-width: calc(var(--art-height) * 16 / 9);
-  --side-fade: min(10rem, (100cqw - var(--art-width)) / 2);
+  --art-width: 100cqw;
+  --side-fade: 0px;
   --fade-from: 80%;
   position: absolute;
   top: 0;
-  left: 50%;
+  left: 0;
   width: var(--art-width);
   max-width: none;
   height: var(--art-height);
   object-fit: cover;
-  transform: translateX(-50%);
+  object-position: center 30%;
   -webkit-mask-image:
     linear-gradient(to bottom, #000 var(--fade-from), transparent 100%),
     linear-gradient(to right, transparent 0, #000 var(--side-fade), #000 calc(100% - var(--side-fade)), transparent 100%);
@@ -120,25 +122,52 @@ body {
   }
 }
 
-/* Soft wash of a film's colours behind a whole page. The source image is
-   tiny; the blur only has to hide its edges. */
-.page-ambient {
+/* A page themed from its poster (PageAmbient): the background starts in the
+   poster's main colour and drifts into its second as you scroll. */
+:root {
+  --tint-1: 24 24 24;
+  --tint-2: 24 24 24;
+  --theme-progress: 0;
+}
+
+.page-theme {
   position: fixed;
   inset: 0;
   z-index: -20;
-  overflow: hidden;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms ease;
 }
 
-.page-ambient img {
+.page-theme.is-ready {
+  opacity: 1;
+}
+
+.page-theme::before,
+.page-theme::after {
+  content: "";
   position: absolute;
-  inset: -10%;
-  width: 120%;
-  max-width: none;
-  height: 120%;
-  object-fit: cover;
-  opacity: 0.3;
-  filter: blur(60px);
+  inset: 0;
+}
+
+.page-theme::before {
+  background:
+    radial-gradient(120% 75% at 50% 0%, rgb(var(--tint-1) / 0.85) 0%, rgb(var(--tint-1) / 0.25) 55%, transparent 85%),
+    linear-gradient(to bottom, rgb(var(--tint-1) / 0.35), rgb(var(--tint-2) / 0.2));
+  opacity: calc(1 - var(--theme-progress) * 0.7);
+}
+
+.page-theme::after {
+  background:
+    radial-gradient(120% 80% at 50% 100%, rgb(var(--tint-2) / 0.8) 0%, rgb(var(--tint-2) / 0.25) 55%, transparent 85%),
+    linear-gradient(to top, rgb(var(--tint-2) / 0.35), transparent);
+  opacity: var(--theme-progress);
+}
+
+/* While a page is themed, its bands carry the colours too. */
+.is-themed {
+  --color-section-light: color-mix(in oklab, #f5f5f0 88%, rgb(var(--tint-1)));
+  --color-section-dark: color-mix(in oklab, #0f0f0f 82%, rgb(var(--tint-2)));
 }
 
 /* ── Film page ─────────────────────────────────────────────────── */
@@ -149,7 +178,7 @@ body {
   flex-direction: column;
   justify-content: flex-end;
   min-height: clamp(34rem, 90svh, 50rem);
-  --art-height: min(56.25cqw, clamp(26rem, 72svh, 40rem));
+  --art-height: min(56.25cqw, 86svh);
 }
 
 .film-hero .fitted-art {
@@ -247,20 +276,18 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  max-width: var(--page-max);
-  min-height: clamp(27rem, 62svh, 36rem);
-  margin-inline: auto;
+  min-height: clamp(30rem, 70svh, 44rem);
 }
 
 .person-portrait {
   position: absolute;
   z-index: -1;
   top: 0;
-  right: 0;
-  width: min(44%, 30rem);
+  right: max(0px, (100% - var(--page-max)) / 2 - 4rem);
+  width: min(52%, 44rem);
   height: 100%;
   object-fit: cover;
-  object-position: center 10%;
+  object-position: center 12%;
   -webkit-mask-image:
     linear-gradient(to bottom, #000 62%, transparent 99%),
     linear-gradient(to right, transparent 0, #000 40%, #000 82%, transparent 100%);
