@@ -418,9 +418,19 @@ body {
 }
 
 /* ── Home hero: opening night ─────────────────────────────────── */
-@keyframes opening-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+/* A dot of the countdown under the film being shown. */
+.opening-dot {
+  background: #fff;
+  opacity: 0.25;
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-snap);
+  animation-fill-mode: both;
+}
+
+@keyframes opening-dot {
+  from { opacity: 0.25; transform: scale(0.7); background: #fff; }
+  60% { transform: scale(1.35); }
+  to { opacity: 1; transform: scale(1); background: var(--color-gold); }
 }
 
 .opening-hero {
