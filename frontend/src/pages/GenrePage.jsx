@@ -4,8 +4,8 @@ import useSWR from "swr";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 
 import Footer from "@/components/layout/Footer";
+import FilmBento from "@/components/sections/FilmBento";
 import FilmStillCard from "@/components/sections/FilmStillCard";
-import FilmBand from "@/components/sections/person/FilmBand";
 import SEO from "@/components/seo/SEO";
 import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -141,20 +141,24 @@ const GenreHero = ({ genreId, name }) => {
 
 const HeroSkeleton = () => <div className="bg-base" style={{ minHeight: "clamp(26rem, 62svh, 38rem)" }} aria-hidden />;
 
-/* ── In theaters now (cream) ───────────────────────────────────── */
-const InTheaters = ({ genreId, isWatched }) => {
+/* ── In theaters now (cream): one film large, four beside it ──── */
+const InTheaters = ({ genreId }) => {
   const { data } = useSWR(discover(genreId, `sort_by=popularity.desc${IN_THEATERS}`), fetcher, { suspense: true });
-  const films = (data?.results ?? []).filter((film) => film.backdrop_path || film.poster_path).slice(0, 12);
+  const films = (data?.results ?? []).filter((film) => film.backdrop_path).slice(0, 5);
   if (!films.length) return null;
+
   return (
-    <FilmBand
-      id="genre-in-theaters"
-      title="In theaters now"
-      films={films}
-      tone="cream"
-      detailFor={(film) => `In cinemas since ${monthDay(film.release_date)}`}
-      isWatched={isWatched}
-    />
+    <section aria-labelledby="genre-in-theaters-heading" className="band w-full bg-section-light text-ink" style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}>
+      <div style={{ padding: "0 var(--band-gutter)" }}>
+        <h2 id="genre-in-theaters-heading" className="font-wordmark font-black uppercase" style={bandHeading}>
+          In theaters now
+        </h2>
+        <p className="font-body text-ink-muted" style={{ fontSize: "0.875rem", marginTop: "0.6rem", marginBottom: "clamp(1.5rem, 2.5vw, 2rem)" }}>
+          Playing this month, most watched first
+        </p>
+        <FilmBento films={films} detailFor={(film) => `In cinemas since ${monthDay(film.release_date)}`} />
+      </div>
+    </section>
   );
 };
 
@@ -348,7 +352,7 @@ const GenrePage = () => {
 
       <ErrorBoundary>
         <Suspense fallback={null}>
-          <InTheaters genreId={genreId} isWatched={isWatched} />
+          <InTheaters genreId={genreId} />
         </Suspense>
       </ErrorBoundary>
 

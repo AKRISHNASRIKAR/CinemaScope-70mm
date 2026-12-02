@@ -664,3 +664,32 @@ section[id] {
   gap: 0.75rem;
   padding: 0.95rem 0;
 }
+
+/* ── Film bento: one large, four beside it ─────────────────────── */
+.film-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.2vw, 1rem);
+}
+
+.film-bento-tile {
+  aspect-ratio: 29 / 20;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+}
+
+.film-bento-tile.is-lead {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 10;
+}
+
+@media (min-width: 48rem) {
+  .film-bento {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .film-bento-tile.is-lead {
+    grid-column: 1;
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+}
