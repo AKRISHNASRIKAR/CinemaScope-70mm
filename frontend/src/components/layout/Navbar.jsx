@@ -9,7 +9,6 @@ import { useSession } from "@/hooks/useSession";
 
 /* Past this, the logo gets the same glass as the menu so it stays readable
    over light sections. */
-const SCROLLED_PX = 80;
 
 const LINKS = [
   { to: "/", label: "Home", Icon: HomeRoundedIcon, end: true },
@@ -72,7 +71,6 @@ const Header = () => {
   const listId = "nav-search-suggestions";
   const showSuggestions = searchOpen && suggestions.ready;
   const optionCount = suggestions.items.length + (suggestions.items.length ? 1 : 0);
-  const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -85,13 +83,6 @@ const Header = () => {
     const observer = new ResizeObserver(update);
     observer.observe(header);
     return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > SCROLLED_PX);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const closeSearch = useCallback(() => {
@@ -144,31 +135,40 @@ const Header = () => {
     return undefined;
   };
 
+  const showBack = pathname !== "/";
   const glass = "bg-black/45 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)]";
 
   return (
+    /* The logo sits at the top of the page and scrolls away with the hero;
+       the menu on the right stays in view. --navbar-height still measures it, for page tops. */
     <header
       ref={headerRef}
-      className="pointer-events-none fixed inset-x-0 top-0 z-50"
-      style={{ padding: "clamp(0.6rem, 1.4vw, 1rem) clamp(0.75rem, 2.4vw, 1.75rem)" }}
+      className="pointer-events-none absolute inset-x-0 top-0 z-50"
+      style={{ padding: "var(--nav-edge-y) var(--nav-edge-x)" }}
     >
       <nav aria-label="Main" className="flex items-center justify-between" style={{ gap: "0.75rem" }}>
-        <div className="flex min-w-0 items-center" style={{ gap: "var(--nav-gap, 0.5rem)" }}>
-        <Link
-          to="/"
-          aria-label="CinemaScope home"
-          className={`pointer-events-auto flex flex-shrink-0 items-center rounded-full transition-[background-color,border-color,box-shadow] duration-normal ${
-            scrolled ? glass : "border border-transparent"
+        {/* Every page but home leads with a back arrow; on phones the pill gives way to an open search. */}
+        <div
+          className={`pointer-events-auto flex flex-shrink-0 items-center rounded-full ${showBack ? glass : "border border-transparent"} ${
+            searchOpen ? "max-sm:hidden" : ""
           }`}
-          style={{ height: "2.9rem", padding: "0 var(--nav-logo-pad, 0.85rem)" }}
+          style={{ height: "2.9rem", gap: "0.2rem", padding: showBack ? "0 var(--nav-logo-pad, 0.85rem) 0 0.3rem" : "0 var(--nav-logo-pad, 0.85rem)" }}
         >
-          <BrandMark />
-        </Link>
-        {/* Every page but home can step back; on phones it gives way to an open search. */}
-        {pathname !== "/" && <BackButton className={searchOpen ? "max-sm:hidden" : ""} />}
+          {showBack && (
+            <>
+              <BackButton />
+              <span aria-hidden className="bg-white/15" style={{ width: "1px", height: "1.2rem", marginRight: "0.4rem" }} />
+            </>
+          )}
+          <Link to="/" aria-label="CinemaScope home" className="flex items-center rounded-full focus-ring">
+            <BrandMark />
+          </Link>
         </div>
 
-        <div className={`pointer-events-auto relative flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
+        <div
+          className={`nav-menu pointer-events-auto fixed flex items-center rounded-full ${glass}`}
+          style={{ top: "var(--nav-edge-y)", right: "var(--nav-edge-x)", padding: "0.25rem", gap: "0.15rem" }}
+        >
           {searchOpen ? (
             <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
               <SearchRoundedIcon className="text-white/70" style={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />

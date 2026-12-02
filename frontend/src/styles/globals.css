@@ -1227,35 +1227,25 @@ section[id] {
   max-width: 40rem;
 }
 
-/* ── Back button: the navbar's glass, a label people can read ─── */
-.back-button {
-  height: 2.9rem;
-  gap: 0.35rem;
-  padding: 0 1.05rem 0 0.8rem;
-  font-size: 0.88rem;
+/* ── Navbar edges and the back arrow ──────────────────────────── */
+/* The logo pill (top of the page) and the fixed menu share these edges. */
+:root {
+  --nav-edge-y: clamp(0.6rem, 1.4vw, 1rem);
+  --nav-edge-x: clamp(0.75rem, 2.4vw, 1.75rem);
 }
 
-/* Phones: tighter navbar spacing, and the arrow alone (still a full-size
-   target, still announced as "Go back"). */
+/* The back arrow inside the logo pill: small, but a comfortable target. */
+.back-button {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+/* Phones: tighter navbar spacing. */
 @media (max-width: 26rem) {
   :root {
     --nav-logo-pad: 0.55rem;
     --nav-item-pad: 0.7rem;
     --nav-gap: 0.35rem;
-  }
-
-  .back-button {
-    width: 2.9rem;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .back-button-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 }
 
