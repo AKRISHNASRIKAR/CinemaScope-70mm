@@ -16,35 +16,39 @@ const LINKS = [
   { to: "/compare", label: "Compare", Icon: CompareArrowsRoundedIcon },
 ];
 
-/* A clapperboard. The arm is its own group so it can snap shut. */
+/* A clapperboard. The arm is its own group, hinged at its bottom left, so it
+   can swing open; its stripes are masked in its own coordinates so they swing
+   with it. The view box ends at the board's bottom edge, so the board sits on
+   the text's baseline. */
 const Clapperboard = () => (
-  <svg className="brand-clapper" viewBox="0 0 24 24" aria-hidden>
+  <svg className="brand-clapper" viewBox="2 0 20 21" aria-hidden>
     <defs>
-      <mask id="clapper-stripes">
+      <mask id="clapper-arm-stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
         <rect width="24" height="24" fill="#fff" />
-        <path d="M6 5.5h2.4l-2.6 4H3.4zM11 5.5h2.4l-2.6 4H8.4zM16 5.5h2.4l-2.6 4h-2.4zM21 5.5h.5v1.6l-1.7 2.4h-1.4z" fill="#000" />
+        <path d="M6 6h2.4l-2 3.1H4zM11 6h2.4l-2 3.1H9zM16 6h2.4l-2 3.1H14zM21 6h1v1.6l-1 1.5h-2z" fill="#000" />
+      </mask>
+      <mask id="clapper-band-stripes" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+        <rect width="24" height="24" fill="#fff" />
         <path d="M6.6 10.4H9l-2 2.4H4.6zM11.6 10.4H14l-2 2.4H9.6zM16.6 10.4H19l-2 2.4h-2.4z" fill="#000" />
       </mask>
     </defs>
-    <g mask="url(#clapper-stripes)" fill="currentColor">
-      <rect className="brand-clapper-arm" x="2.5" y="6" width="19" height="3.1" rx="0.7" />
-      <rect x="2.5" y="10.4" width="19" height="2.4" rx="0.5" />
+    <g className="brand-clapper-arm" fill="currentColor">
+      <rect x="2.5" y="6" width="19" height="3.1" rx="0.7" mask="url(#clapper-arm-stripes)" />
     </g>
+    <rect x="2.5" y="10.4" width="19" height="2.4" rx="0.5" fill="currentColor" mask="url(#clapper-band-stripes)" />
     <rect x="2.5" y="13.4" width="19" height="7.6" rx="1.4" fill="currentColor" />
   </svg>
 );
 
 /**
- * The clapperboard snaps shut and "CinemaScope" slides out beside it, then
- * folds back, on a loop (.brand-mark in globals.css). Visitors who prefer
- * reduced motion get the whole name, still.
+ * The clapperboard claps, "CinemaScope" lights up beside it, goes dark, and
+ * the board opens to clap again (.brand-mark in globals.css). Visitors who
+ * prefer reduced motion get the board and the name, still.
  */
 const BrandMark = () => (
   <span className="brand-mark text-white" aria-hidden>
     <Clapperboard />
-    <span className="brand-mark-fold">
-      <span className="font-wordmark font-black italic">CinemaScope</span>
-    </span>
+    <span className="brand-name font-wordmark font-black italic">CinemaScope</span>
   </span>
 );
 

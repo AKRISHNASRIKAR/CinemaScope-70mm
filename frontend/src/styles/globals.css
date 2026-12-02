@@ -336,86 +336,71 @@ body {
 }
 
 /* ── Navbar ──────────────────────────────────────────────────────
-   Clapperboard snaps shut, then "CinemaScope" slides out beside it and
-   folds back. The name sits in a grid track animating between 0fr and 1fr,
-   so no widths need measuring.
+   One 8 s loop: the clapperboard claps, the name lights up, holds, goes
+   dark, and the arm swings open ready to clap again. The name keeps its
+   space throughout, so nothing beside it moves.
 ─────────────────────────────────────────────────────────────────── */
 .brand-mark {
   display: inline-flex;
-  align-items: center;
+  /* An SVG's baseline is its bottom edge: the board sits on the text's line. */
+  align-items: baseline;
+  gap: 0.55rem;
   white-space: nowrap;
 }
 
 .brand-clapper {
   flex-shrink: 0;
-  width: 2.05rem;
-  height: 2.05rem;
+  width: 2.35rem;
+  height: calc(2.35rem * 21 / 20);
   overflow: visible;
 }
 
 .brand-clapper-arm {
   transform-box: view-box;
   transform-origin: 2.5px 9.1px;
-  animation: brand-clap 10s var(--ease-snap) infinite;
-}
-
-.brand-mark-fold {
-  display: inline-grid;
-  grid-template-columns: 0fr;
-  animation: brand-unfold 10s var(--ease-snap) infinite;
+  animation: brand-clap 8s var(--ease-snap) infinite;
 }
 
 /* Same type as the original wordmark. */
-.brand-mark-fold > span {
-  min-width: 0;
-  overflow: hidden;
-  padding-left: 0.45em;
+.brand-name {
   font-size: clamp(1.1rem, 2.2vw, 1.5rem);
-  line-height: 1.2;
+  line-height: 1;
   letter-spacing: -0.025em;
-  animation: brand-letters 10s var(--ease-snap) infinite;
+  animation: brand-light 8s linear infinite;
 }
 
 @keyframes brand-clap {
-  0%, 4% { transform: rotate(-24deg); }
-  9% { transform: rotate(0deg); }
-  11% { transform: rotate(-5deg); }
-  13%, 90% { transform: rotate(0deg); }
-  97%, 100% { transform: rotate(-24deg); }
+  0% { transform: rotate(-28deg); }
+  7% { transform: rotate(0deg); }
+  9% { transform: rotate(-6deg); }
+  11%, 86% { transform: rotate(0deg); }
+  97%, 100% { transform: rotate(-28deg); }
 }
 
-@keyframes brand-unfold {
-  0%, 16% { grid-template-columns: 0fr; }
-  27%, 82% { grid-template-columns: 1fr; }
-  93%, 100% { grid-template-columns: 0fr; }
-}
-
-@keyframes brand-letters {
-  0%, 17% { opacity: 0; }
-  27%, 82% { opacity: 1; }
-  91%, 100% { opacity: 0; }
+/* Lights up with a flicker and a flash of glow, like a lamp striking. */
+@keyframes brand-light {
+  0%, 11% { opacity: 0; text-shadow: none; }
+  13% { opacity: 0.8; text-shadow: 0 0 14px rgba(255, 255, 255, 0.9); }
+  14% { opacity: 0.25; }
+  16% { opacity: 1; text-shadow: 0 0 18px rgba(255, 255, 255, 0.85); }
+  24%, 74% { opacity: 1; text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+  82%, 100% { opacity: 0; text-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brand-mark-fold {
-    grid-template-columns: 1fr;
-  }
-
-  .brand-mark-fold > span {
+  .brand-name {
     opacity: 1;
   }
 }
 
 /* Phones: no room for the name beside the menu, so the clapperboard stays. */
 @media (max-width: 34rem) {
-  .brand-clapper-arm,
-  .brand-mark-fold,
-  .brand-mark-fold > span {
+  .brand-clapper-arm {
     animation: none;
   }
 
-  .brand-mark-fold {
-    grid-template-columns: 0fr;
+  .brand-name {
+    display: none;
   }
 }
 
