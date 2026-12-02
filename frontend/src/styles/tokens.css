@@ -54,6 +54,7 @@
   --font-wordmark: "Epilogue", system-ui, sans-serif;   /* navbar wordmark only */
   --font-body:     "Inter", system-ui, -apple-system, sans-serif;
   --font-mono:     "DM Mono", "Courier New", monospace;
+  --font-billing:  "League Gothic", "Arial Narrow", sans-serif;  /* poster credit lines only */
 
   /* Font sizes */
   --text-hero:    clamp(3.5rem, 7vw,  7rem);    /* Hero film title */

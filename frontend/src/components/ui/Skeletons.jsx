@@ -23,83 +23,42 @@ export const HomeHeroSkeleton = () => (
   </div>
 );
 
-/* ── Film page section heading placeholder (ruled eyebrow + title) ─ */
-const SectionHeadingSkeleton = ({ width = "12rem" }) => (
-  <div
-    className="border-y border-white/10"
-    style={{ padding: "clamp(0.9rem, 2vw, 1.25rem) 0", marginBottom: "clamp(1.25rem, 3vw, 2rem)" }}
-  >
-    <div className="skeleton rounded" style={{ height: "0.6rem", width: "5rem", marginBottom: "clamp(0.6rem, 1.3vw, 0.9rem)" }} />
-    <div className="skeleton rounded" style={{ height: "clamp(1.55rem, 3.95vw, 3.35rem)", width, maxWidth: "70%" }} />
+/* ── Film hero (art, title, credits) ───────────────────────────── */
+export const FilmDetailHeroSkeleton = () => (
+  <div className="art-frame film-hero relative w-full overflow-hidden" aria-hidden>
+    <div className="skeleton absolute inset-x-0 top-0" style={{ height: "var(--art-height)", opacity: 0.5 }} />
+    <div
+      className="absolute inset-x-0 top-0"
+      style={{ height: "var(--art-height)", background: "linear-gradient(to bottom, transparent 40%, var(--color-base))" }}
+    />
+    <div className="page-container film-hero-content relative">
+      <div className="skeleton rounded-card" style={{ width: "min(76vw, 26rem)", height: "3.75rem" }} />
+      <div className="skeleton rounded" style={{ width: "min(70vw, 24rem)", height: "1rem" }} />
+      <div className="skeleton rounded" style={{ width: "min(84vw, 44rem)", height: "5.5rem" }} />
+      <div className="skeleton rounded-full" style={{ width: "9rem", height: "2.6rem" }} />
+    </div>
   </div>
 );
 
-const FILM_SECTION_PADDING = { paddingTop: "clamp(2rem, 5vw, 4rem)", paddingBottom: "clamp(1rem, 2.5vw, 2rem)" };
-
-/* ── Film Detail Hero Skeleton (matches FilmHero: poster rail + text column) ─ */
-export const FilmDetailHeroSkeleton = () => (
-  <section
-    className="bg-base"
-    style={{
-      paddingTop: "calc(var(--navbar-height, 3.5rem) + clamp(2rem, 4.5vw, 4rem))",
-      paddingBottom: "clamp(1.5rem, 4vw, 3rem)",
-    }}
-  >
-    <div className="center-container">
-      <div className="film-hero-grid">
-        <div className="film-hero-poster">
-          <div
-            className="rounded-card border border-white/10 bg-white/[0.035]"
-            style={{ padding: "clamp(0.6rem, 1.2vw, 0.9rem)" }}
-          >
-            <div className="aspect-[2/3] rounded-card bg-white/5">
-              <Shimmer showIcon />
-            </div>
-          </div>
-        </div>
-
-        <div className="min-w-0">
-          <div className="skeleton rounded" style={{ height: "0.6rem", width: "11rem", marginBottom: "clamp(0.75rem, 1.6vw, 1.1rem)" }} />
-          <div className="skeleton rounded" style={{ height: "clamp(1.85rem, 4.9vw, 4.4rem)", width: "70%" }} />
-          <div
-            className="border-y border-white/10"
-            style={{ padding: "clamp(0.8rem, 1.6vw, 1.05rem) 0", marginTop: "clamp(1.1rem, 2.4vw, 1.75rem)" }}
-          >
-            <div className="skeleton rounded" style={{ height: "clamp(1.5rem, 2.6vw, 2.1rem)", width: "14rem", maxWidth: "80%" }} />
-          </div>
-          <div style={{ marginTop: "clamp(1.1rem, 2.4vw, 1.75rem)", maxWidth: "68ch" }}>
-            <div className="skeleton rounded" style={{ height: "0.85rem", width: "100%", marginBottom: "0.6rem" }} />
-            <div className="skeleton rounded" style={{ height: "0.85rem", width: "100%", marginBottom: "0.6rem" }} />
-            <div className="skeleton rounded" style={{ height: "0.85rem", width: "70%" }} />
-          </div>
-        </div>
-
-        <div className="film-hero-actions rounded-card border border-white/10 bg-white/[0.035]" style={{ height: "15rem" }}>
-          <Shimmer />
-        </div>
-      </div>
-    </div>
-  </section>
+/* ── Edge-to-edge portraits ────────────────────────────────────── */
+export const PeopleWallSkeleton = () => (
+  <div className="people-wall scrollbar-hide page-container" data-fill aria-hidden>
+    {Array.from({ length: 8 }, (_, i) => (
+      <div key={i} className="skeleton" style={{ aspectRatio: "3 / 4.3" }} />
+    ))}
+  </div>
 );
 
-/* ── Cast Section Skeleton ─────────────────────────────────────── */
-/*
- * Real card: aspect-[4/5] portrait + name + character lines,
- * in a 2 / 4 / 8 column grid. Initial cast shown: INITIAL_CAST = 8
- */
-export const CastSectionSkeleton = () => (
-  <div className="center-container" style={FILM_SECTION_PADDING}>
-    <SectionHeadingSkeleton width="7rem" />
-    <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8" style={{ gap: "clamp(0.85rem, 1.8vw, 1.35rem)" }}>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <div key={i} className="min-w-0">
-          <div className="aspect-[4/5] rounded-card bg-white/5">
-            <Shimmer />
-          </div>
-          <div className="skeleton rounded mt-3" style={{ height: "0.75rem", width: "80%" }} />
-          <div className="skeleton rounded mt-1" style={{ height: "0.6rem", width: "55%" }} />
-        </div>
-      ))}
+/* ── Person hero (name left, portrait right) ───────────────────── */
+export const PersonHeroSkeleton = () => (
+  <div className="person-hero" aria-hidden>
+    <div className="skeleton person-portrait" style={{ opacity: 0.6 }} />
+    <div className="page-container" style={{ paddingBottom: "2rem" }}>
+      <div className="person-identity grid" style={{ gap: "1.5rem" }}>
+        <div className="skeleton rounded-card" style={{ width: "min(100%, 24rem)", height: "clamp(5rem, 11vw, 9rem)" }} />
+        <div className="skeleton rounded" style={{ width: "min(90%, 24rem)", height: "1rem" }} />
+        <div className="skeleton rounded" style={{ width: "min(100%, 36rem)", height: "5rem" }} />
+      </div>
     </div>
   </div>
 );
@@ -160,65 +119,12 @@ export const FilmRowSkeleton = ({ count = 5 }) => (
  * Used for SimilarMovies section — 6 cards in a grid,
  * matching grid-cols-2 sm:3 lg:6 with aspect-[2/3].
  */
-export const SimilarMoviesSkeleton = () => (
-  <div
-    className="center-container"
-    style={{ ...FILM_SECTION_PADDING, paddingBottom: "clamp(3rem, 7vw, 6rem)" }}
-  >
-    <SectionHeadingSkeleton width="16rem" />
-    <div
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
-      style={{ gap: "clamp(0.85rem, 2vw, 1.45rem)" }}
-    >
-      {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="flex flex-col">
-          <div className="aspect-[2/3] rounded-card bg-white/5">
-            <Shimmer showIcon />
-          </div>
-          <div className="skeleton rounded mt-2" style={{ height: "0.75rem", width: "75%" }} />
-          <div className="skeleton rounded mt-1" style={{ height: "0.6rem", width: "45%" }} />
-        </div>
-      ))}
-    </div>
-  </div>
-);
-
 /* ── Person Header Skeleton ────────────────────────────────────── */
 /*
  * Real layout: flex-col sm:flex-row, left col sm:w-[38%] lg:w-[35%],
  * portrait aspect-[2/3], right col has name + bio lines.
  * Wrapped in center-container with paddingTop matching the page.
  */
-export const PersonHeaderSkeleton = () => (
-  <div className="flex flex-col sm:flex-row" style={{ gap: "clamp(1.5rem, 4vw, 3rem)" }}>
-    {/* Left: portrait */}
-    <div className="sm:w-[38%] lg:w-[35%] flex-shrink-0">
-      <div
-        className="w-full aspect-[2/3] bg-white/5"
-        style={{ borderRadius: "8px" }}
-      >
-        <Shimmer />
-      </div>
-    </div>
-
-    {/* Right: text */}
-    <div className="flex-1 min-w-0" style={{ paddingTop: "clamp(1rem,2vh,1.5rem)" }}>
-      {/* Department label */}
-      <div className="skeleton rounded" style={{ height: "0.6rem", width: "5rem", marginBottom: "clamp(0.5rem,1vh,0.75rem)" }} />
-      {/* Name */}
-      <div className="skeleton rounded" style={{ height: "clamp(2rem,5vw,4rem)", width: "70%" }} />
-      {/* Bio lines */}
-      <div style={{ marginTop: "clamp(1.5rem,3vh,2.5rem)" }}>
-        <div className="skeleton rounded" style={{ height: "0.85rem", width: "100%", marginBottom: "0.6rem" }} />
-        <div className="skeleton rounded" style={{ height: "0.85rem", width: "100%", marginBottom: "0.6rem" }} />
-        <div className="skeleton rounded" style={{ height: "0.85rem", width: "100%", marginBottom: "0.6rem" }} />
-        <div className="skeleton rounded" style={{ height: "0.85rem", width: "80%", marginBottom: "0.6rem" }} />
-        <div className="skeleton rounded" style={{ height: "0.85rem", width: "65%" }} />
-      </div>
-    </div>
-  </div>
-);
-
 /* ── Film Grid Skeleton ────────────────────────────────────────── */
 /*
  * Used for GenrePage grid and SearchPage results.

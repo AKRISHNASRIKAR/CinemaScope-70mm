@@ -14,8 +14,9 @@ const MAX = 10;
  *   onChange — called with the new value (1-10)
  *   disabled — blocks input while a save is in flight
  *   label    — accessible name for the slider
+ *   size     — CSS size of each star
  */
-const StarRating = ({ value = null, onChange, disabled = false, label = "Rating" }) => {
+const StarRating = ({ value = null, onChange, disabled = false, label = "Rating", size = "clamp(1.7rem, 2.3vw, 2.05rem)" }) => {
   const [hover, setHover] = useState(null);
   const shown = hover ?? value ?? 0;
 
@@ -75,7 +76,7 @@ const StarRating = ({ value = null, onChange, disabled = false, label = "Rating"
               filled ? "text-gold" : "text-white/25"
             }`}
           >
-            <Icon sx={{ fontSize: "clamp(1.7rem, 2.3vw, 2.05rem)" }} />
+            <Icon sx={{ fontSize: size }} />
           </span>
         );
       })}

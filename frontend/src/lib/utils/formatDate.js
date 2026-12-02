@@ -12,3 +12,21 @@ export const monthYear = (dateStr) =>
 
 /** "2010" */
 export const year = (dateStr) => (dateStr ? dateStr.slice(0, 4) : undefined);
+
+/* ISO dates are calendar days, so compare them as local days rather than as
+   UTC midnights (which land on the previous day west of Greenwich). */
+const localDay = (dateStr) => {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+/** "December 18", with the year when it isn't this one. */
+export const monthDay = (dateStr) => {
+  if (!dateStr) return undefined;
+  const date = localDay(dateStr);
+  return date.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+  });
+};

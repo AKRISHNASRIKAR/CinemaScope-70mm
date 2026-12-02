@@ -25,3 +25,9 @@ export function tmdbImage(size, path) {
 export const posterUrl   = (path, size = "w342")    => tmdbImage(size, path);
 export const backdropUrl = (path, size = "original") => tmdbImage(size, path);
 export const profileUrl  = (path, size = "w200")    => tmdbImage(size, path);
+
+/** srcSet for a full-width still. */
+export const backdropSrcSet = (path) =>
+  path
+    ? `${backdropUrl(path, "w780")} 780w, ${backdropUrl(path, "w1280")} 1280w, ${backdropUrl(path, "original")} 3840w`
+    : undefined;

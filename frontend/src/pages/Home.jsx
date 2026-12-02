@@ -1,24 +1,48 @@
 import { Suspense, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import useSWR from "swr";
+import { comingSoonEndpoint } from "@/lib/api/endpoints";
 import { fetcher } from "@/lib/api/fetcher";
 
 import ComingSoonSection from "@/components/sections/ComingSoonSection";
 import FreshTrailersSection from "@/components/sections/FreshTrailersSection";
 import Hero from "@/components/sections/Hero";
 import InTheatersSection from "@/components/sections/InTheatersSection";
+import OpeningNightHero from "@/components/sections/OpeningNightHero";
 import PeopleInFocusSection from "@/components/sections/PeopleInFocusSection";
 import StreamingSection from "@/components/sections/StreamingSection";
 import Footer from "@/components/layout/Footer";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import SEO from "@/components/seo/SEO";
 import { HomeHeroSkeleton, TrendingRowSkeleton } from "@/components/ui/Skeletons";
+import { useHeroFilms } from "@/hooks/useHeroFilms";
+import { loadSharedArt } from "@/lib/heroArt";
 import { useSession } from "@/hooks/useSession";
 
 const EMPTY_MOVIES = [];
 
-/* ── Hero Data Wrapper ────────────────────────────────────────── */
-const HeroSection = () => {
+/* ── Hero: the next big releases ─────────────────────────────────── */
+const HERO_FILM_COUNT = 5;
+/* More than are shown, so films with weak artwork can be passed over. */
+const HERO_CANDIDATES = 14;
+// Ask for the daily job's choices while the film list loads.
+loadSharedArt();
+
+const OpeningNightSection = () => {
+  // Same request as ComingSoonSection, so the two share one fetch.
+  const { data } = useSWR(comingSoonEndpoint(), fetcher, { suspense: true });
+  const films = useMemo(
+    () => (data?.results ?? []).filter((film) => film.backdrop_path && film.release_date).slice(0, HERO_CANDIDATES),
+    [data]
+  );
+  const hero = useHeroFilms(films, HERO_FILM_COUNT);
+
+  if (!films.length) return <PopularHeroSection />;
+  return hero.films.length ? <OpeningNightHero films={hero.films} pending={hero.pending} /> : <HomeHeroSkeleton />;
+};
+
+/* Only when there are no upcoming releases to show. */
+const PopularHeroSection = () => {
   const { data } = useSWR("/movie/popular", fetcher, { suspense: true });
   const movies = data?.results ?? EMPTY_MOVIES;
   const featuredFilm = movies[0] ?? null;
@@ -111,7 +135,7 @@ const Home = () => {
 
       <ErrorBoundary>
         <Suspense fallback={<HomeHeroSkeleton />}>
-          <HeroSection />
+          <OpeningNightSection />
         </Suspense>
       </ErrorBoundary>
 

@@ -53,3 +53,11 @@ export const GENRE_SECTIONS = [
     alignment: "left",
   },
 ];
+
+/* Hand-picked hero stills, by film id, for when TMDB's top-voted backdrop
+   composes badly. Paths are TMDB file paths; choose them with the artwork
+   picker on the home page in development. */
+export const HERO_ART = {
+  1417668: "/96JyuB6RInlm6IadPShO7k1wiPp.jpg", // Star Wars: Starfighter
+  1260649: "/hjdvvXaS2IbRm5mhJWlG59wzaBt.jpg", // Jumanji: Open World
+};

@@ -2,18 +2,12 @@ import useSWR from "swr";
 
 import FilmCard from "@/components/ui/FilmCard";
 import ScrollRow from "@/components/ui/ScrollRow";
+import { comingSoonEndpoint } from "@/lib/api/endpoints";
 import { fetcher } from "@/lib/api/fetcher";
 import { monthYear } from "@/lib/utils/formatDate";
 
-const RELEASE_TYPE_THEATRICAL = "2%7C3";
-
 const iso = (date) => date.toISOString().slice(0, 10);
 const today = () => iso(new Date());
-const monthsAhead = (count) => {
-  const date = new Date();
-  date.setMonth(date.getMonth() + count);
-  return iso(date);
-};
 
 const sortByReleaseDate = (a, b) => {
   const first = a.release_date ? new Date(a.release_date).getTime() : Number.MAX_SAFE_INTEGER;
@@ -22,11 +16,7 @@ const sortByReleaseDate = (a, b) => {
 };
 
 const ComingSoonSection = () => {
-  const endpoint = (
-    `/discover/movie?sort_by=popularity.desc&region=US&with_release_type=${RELEASE_TYPE_THEATRICAL}` +
-    `&primary_release_date.gte=${today()}&primary_release_date.lte=${monthsAhead(8)}`
-  );
-  const { data } = useSWR(endpoint, fetcher, { suspense: true });
+  const { data } = useSWR(comingSoonEndpoint(), fetcher, { suspense: true });
   const films = (data?.results ?? [])
     .filter((film) => film.poster_path && film.release_date >= today())
     .sort(sortByReleaseDate)

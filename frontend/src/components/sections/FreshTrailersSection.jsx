@@ -2,17 +2,11 @@ import { useMemo } from "react";
 import useSWR from "swr";
 
 import InTheatersCarousel from "@/components/sections/InTheatersCarousel";
+import { comingSoonEndpoint } from "@/lib/api/endpoints";
 import { fetcher, parallelFetcher } from "@/lib/api/fetcher";
-
-const RELEASE_TYPE_THEATRICAL = "2%7C3";
 
 const iso = (date) => date.toISOString().slice(0, 10);
 const today = () => iso(new Date());
-const monthsAhead = (count) => {
-  const date = new Date();
-  date.setMonth(date.getMonth() + count);
-  return iso(date);
-};
 
 const pickTrailer = (videos = []) =>
   videos.find((video) => video.site === "YouTube" && video.type === "Trailer" && video.official) ??
@@ -20,11 +14,7 @@ const pickTrailer = (videos = []) =>
   videos.find((video) => video.site === "YouTube");
 
 const FreshTrailersSection = () => {
-  const endpoint = (
-    `/discover/movie?sort_by=popularity.desc&region=US&with_release_type=${RELEASE_TYPE_THEATRICAL}` +
-    `&primary_release_date.gte=${today()}&primary_release_date.lte=${monthsAhead(8)}`
-  );
-  const { data } = useSWR(endpoint, fetcher, { suspense: true });
+  const { data } = useSWR(comingSoonEndpoint(), fetcher, { suspense: true });
   const candidates = useMemo(
     () => (data?.results ?? [])
       .filter((film) => film.release_date >= today() && (film.backdrop_path || film.poster_path))

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import BookmarkAddOutlinedIcon from "@mui/icons-material/BookmarkAddOutlined";
 import BookmarkAddedIcon from "@mui/icons-material/BookmarkAdded";
-import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
@@ -14,12 +14,14 @@ import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { useWatchlist } from "@/hooks/useWatchlist";
 
-const LABEL_STYLE = { fontSize: "clamp(0.52rem, 0.74vw, 0.6rem)", letterSpacing: "0.2em" };
-const ROW_PADDING = "clamp(0.9rem, 1.6vw, 1.15rem) clamp(0.9rem, 1.6vw, 1.15rem)";
+const CELL_PADDING = "0.75rem 0.5rem";
+/* The API's page limit. A film watched longer ago than this many others
+   would show as unwatched. */
+const HISTORY_LIMIT = 100;
 
 const formatStars = (rating) => (rating / 2).toFixed(1);
 
-/* Icon-over-label toggle — the two top-row actions of the card. */
+/* Icon-over-label toggle: watched, watchlist. */
 const ActionToggle = ({ active, onClick, disabled, icon: Icon, activeIcon: ActiveIcon, label }) => {
   const Glyph = active ? ActiveIcon : Icon;
 
@@ -29,28 +31,38 @@ const ActionToggle = ({ active, onClick, disabled, icon: Icon, activeIcon: Activ
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`flex flex-1 flex-col items-center font-mono uppercase transition-colors duration-normal cursor-pointer focus-ring disabled:cursor-wait disabled:opacity-60 ${
-        active ? "text-gold" : "text-white/50 hover:text-white"
+      className={`flex flex-1 flex-col items-center font-body font-medium transition-colors duration-normal cursor-pointer disabled:cursor-wait disabled:opacity-60 ${
+        active ? "text-gold" : "text-white hover:bg-white/[0.06]"
       }`}
-      style={{ ...LABEL_STYLE, gap: "0.5rem", padding: ROW_PADDING }}
+      style={{ gap: "0.45rem", padding: CELL_PADDING, fontSize: "0.85rem", outlineOffset: "-3px" }}
     >
-      <Glyph sx={{ fontSize: "clamp(1.5rem, 2.1vw, 1.8rem)" }} />
+      <Glyph sx={{ fontSize: "1.35rem" }} />
       {label}
     </button>
   );
 };
 
+const Score = ({ value, label }) => (
+  <div className="flex flex-1 flex-col items-center font-body" style={{ padding: CELL_PADDING, gap: "0.1rem" }}>
+    <span className="inline-flex items-center font-wordmark font-bold text-white" style={{ gap: "0.25rem", fontSize: "1.1rem", lineHeight: 1.2 }}>
+      <StarRoundedIcon className="text-gold" sx={{ fontSize: "1.05rem" }} />
+      {value}
+    </span>
+    <span className="text-white/75" style={{ fontSize: "0.78rem", textAlign: "center" }}>{label}</span>
+  </div>
+);
+
 /**
- * FilmActionCard — the film page's member panel: watched / watchlist toggles,
- * a half-star rating, and the share card. Signed-out visitors get a sign-in
- * row instead of the member actions; the share card needs no account
- * (nothing is uploaded), so it stays available either way.
+ * FilmActionCard — rate the film, mark it watched, save it, see how others
+ * rated it, share it. Signed-out visitors see the same card; rating and saving
+ * take them to sign in. The share card needs no account.
  */
 const FilmActionCard = ({ film }) => {
+  const navigate = useNavigate();
   const { isAuthenticated } = useSession();
   const { history, isLoading: historyLoading, logWatch, removeWatch } = useWatchHistory({
     enabled: isAuthenticated,
-    limit: 12,
+    limit: HISTORY_LIMIT,
   });
   const {
     isLoading: watchlistLoading,
@@ -83,6 +95,8 @@ const FilmActionCard = ({ film }) => {
       setPendingAction(null);
     }
   };
+
+  const signIn = () => navigate("/login");
 
   const handleWatchlist = () =>
     run(
@@ -134,96 +148,91 @@ const FilmActionCard = ({ film }) => {
       "Could not remove your rating."
     );
 
+  const scores = [
+    count > 0 && average !== null
+      ? { value: formatStars(average), label: `${count} CinemaScope ${count === 1 ? "member" : "members"}` }
+      : null,
+    film.vote_count > 0 ? { value: film.vote_average.toFixed(1), label: "TMDB, out of 10" } : null,
+  ].filter(Boolean);
+
   return (
     <aside
       aria-label={`Your activity for ${film.title}`}
-      className="film-hero-actions overflow-hidden rounded-card border border-white/10 bg-white/[0.035] backdrop-blur-md"
-      style={{ boxShadow: "0 34px 120px rgba(0,0,0,0.32)" }}
+      className="overflow-hidden bg-white/10 backdrop-blur-xl"
+      style={{ borderRadius: "0.625rem" }}
     >
-      {isAuthenticated ? (
-        <>
-          <div className="flex divide-x divide-white/10">
-            <ActionToggle
-              active={watched}
-              onClick={handleWatched}
-              disabled={historyLoading || pendingAction === "watched"}
-              icon={VisibilityOutlinedIcon}
-              activeIcon={VisibilityIcon}
-              label={watched ? "Watched" : "Watch"}
-            />
-            <ActionToggle
-              active={inWatchlist}
-              onClick={handleWatchlist}
-              disabled={watchlistLoading || pendingAction === "watchlist"}
-              icon={BookmarkAddOutlinedIcon}
-              activeIcon={BookmarkAddedIcon}
-              label="Watchlist"
-            />
-          </div>
-
-          <div className="border-t border-white/10 text-center" style={{ padding: ROW_PADDING }}>
-            <p className="font-mono uppercase text-white/42" style={{ ...LABEL_STYLE, marginBottom: "0.55rem" }}>
-              {rating ? `Rated ${formatStars(rating)}` : "Rate"}
-            </p>
-            <StarRating
-              value={rating}
-              onChange={handleRate}
-              disabled={ratingLoading || pendingAction === "rating"}
-              label={`Rate ${film.title}`}
-            />
-            <div
-              className="flex items-center justify-center font-body text-white/45"
-              style={{ gap: "0.6rem", fontSize: "clamp(0.64rem, 0.9vw, 0.74rem)", marginTop: "0.5rem", minHeight: "1.2rem" }}
+      <div className="flex flex-col items-center" style={{ gap: "0.45rem", padding: "1.1rem 1rem 0.9rem" }}>
+        <p className="font-body font-semibold text-white" style={{ fontSize: "0.92rem", textAlign: "center" }}>
+          {rating ? `You rated it ${formatStars(rating)}` : `Rate ${film.title}`}
+        </p>
+        <StarRating
+          value={rating}
+          onChange={isAuthenticated ? handleRate : signIn}
+          disabled={ratingLoading || pendingAction === "rating"}
+          label={`Rate ${film.title}`}
+          size="2rem"
+        />
+        {isAuthenticated ? (
+          rating && (
+            <button
+              type="button"
+              onClick={handleClearRating}
+              disabled={pendingAction === "rating"}
+              className="rounded-sm font-body text-white/75 transition-colors duration-fast hover:text-white cursor-pointer disabled:cursor-wait"
+              style={{ fontSize: "0.875rem", padding: "0.25rem 0.5rem" }}
             >
-              {count > 0 && average !== null && (
-                <span>
-                  Members <span className="font-mono text-white/75">{formatStars(average)}</span> / {count}{" "}
-                  {count === 1 ? "rating" : "ratings"}
-                </span>
-              )}
-              {rating && (
-                <button
-                  type="button"
-                  onClick={handleClearRating}
-                  disabled={pendingAction === "rating"}
-                  className="font-body text-white/45 underline underline-offset-2 transition-colors duration-fast hover:text-white cursor-pointer focus-ring disabled:cursor-wait"
-                  style={{ fontSize: "inherit" }}
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-          </div>
-        </>
-      ) : (
-        <Link
-          to="/login"
-          className="flex items-center justify-center font-mono uppercase text-gold transition-colors duration-normal hover:bg-gold/10 hover:text-gold-lt focus-ring"
-          style={{ ...LABEL_STYLE, gap: "0.6rem", padding: ROW_PADDING }}
-        >
-          <LoginOutlinedIcon sx={{ fontSize: "1.1rem" }} />
-          Sign in to log, rate or save
-        </Link>
+              Remove rating
+            </button>
+          )
+        ) : (
+          <p className="font-body text-white/75" style={{ fontSize: "0.8rem" }}>Sign in to rate, log and save films</p>
+        )}
+      </div>
+
+      <div className="flex divide-x divide-white/10 border-t border-white/10">
+        <ActionToggle
+          active={watched}
+          onClick={isAuthenticated ? handleWatched : signIn}
+          disabled={historyLoading || pendingAction === "watched"}
+          icon={VisibilityOutlinedIcon}
+          activeIcon={VisibilityIcon}
+          label={watched ? "Watched" : "Mark watched"}
+        />
+        <ActionToggle
+          active={inWatchlist}
+          onClick={isAuthenticated ? handleWatchlist : signIn}
+          disabled={watchlistLoading || pendingAction === "watchlist"}
+          icon={BookmarkAddOutlinedIcon}
+          activeIcon={BookmarkAddedIcon}
+          label="Watchlist"
+        />
+      </div>
+
+      {scores.length > 0 && (
+        <div className="flex divide-x divide-white/10 border-t border-white/10">
+          {scores.map((score) => (
+            <Score key={score.label} {...score} />
+          ))}
+        </div>
       )}
 
       <div className="border-t border-white/10">
         <ShareCardButton
           film={film}
-          className="flex w-full items-center justify-center font-mono uppercase text-white/50 transition-colors duration-normal hover:bg-white/[0.04] hover:text-white cursor-pointer focus-ring"
-          style={{ ...LABEL_STYLE, gap: "0.6rem", padding: ROW_PADDING }}
+          className="flex w-full items-center justify-center font-body font-medium text-white transition-colors duration-normal hover:bg-white/[0.06] cursor-pointer"
+          style={{ gap: "0.6rem", padding: "0.75rem", fontSize: "0.85rem", outlineOffset: "-3px" }}
         />
       </div>
 
-      {status && (
-        <p
-          className="border-t border-white/10 text-center font-body text-white/50"
-          style={{ fontSize: "clamp(0.64rem, 0.9vw, 0.74rem)", padding: "0.6rem 0.9rem" }}
-          role="status"
-          aria-live="polite"
-        >
-          {status}
-        </p>
-      )}
+      {/* Always mounted, so screen readers announce changes to it */}
+      <p
+        className={status ? "border-t border-white/10 font-body text-white/85" : "sr-only"}
+        style={status ? { fontSize: "0.875rem", padding: "0.7rem 1rem", textAlign: "center" } : undefined}
+        role="status"
+        aria-live="polite"
+      >
+        {status}
+      </p>
     </aside>
   );
 };

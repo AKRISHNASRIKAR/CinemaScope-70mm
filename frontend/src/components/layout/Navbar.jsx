@@ -1,213 +1,183 @@
-import { useState, useRef, useEffect, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import SearchIcon from "@mui/icons-material/Search";
-import CloseIcon from "@mui/icons-material/Close";
-import CompareArrowsOutlinedIcon from "@mui/icons-material/CompareArrowsOutlined";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import CompareArrowsRoundedIcon from "@mui/icons-material/CompareArrowsRounded";
+import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
+import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
+import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { useSession } from "@/hooks/useSession";
 
+/* Past this, the logo gets the same glass as the menu so it stays readable
+   over light sections. */
+const SCROLLED_PX = 80;
+
+const LINKS = [
+  { to: "/", label: "Home", Icon: HomeRoundedIcon, end: true },
+  { to: "/compare", label: "Compare", Icon: CompareArrowsRoundedIcon },
+];
+
+/**
+ * The CS monogram, unfolding into "CinemaScope" and back on a loop
+ * (.brand-mark in globals.css). Shows the whole name, still, for visitors who
+ * prefer reduced motion.
+ */
+const BrandMark = () => (
+  <span className="brand-mark font-wordmark font-black" aria-hidden>
+    <span className="brand-mark-frame" />
+    <span>C</span>
+    <span className="brand-mark-fold">
+      <span>inema</span>
+    </span>
+    <span>S</span>
+    <span className="brand-mark-fold">
+      <span>cope</span>
+    </span>
+  </span>
+);
+
+const IconButton = ({ label, onClick, children, ...rest }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    className="nav-item flex flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-fast hover:bg-white/10 hover:text-white cursor-pointer"
+    style={{ width: "2.35rem", height: "2.35rem" }}
+    {...rest}
+  >
+    {children}
+  </button>
+);
+
 const Header = () => {
-  const [searchExpanded, setSearchExpanded] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const { user, isAuthenticated } = useSession();
   const navigate = useNavigate();
-  const searchInputRef = useRef(null);
-  const navbarRef = useRef(null);
+  const { pathname } = useLocation();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef(null);
+  const inputRef = useRef(null);
 
-  /* ── Expose navbar height as CSS var for offset calculations ── */
+  /* Expose the bar's height for offsets elsewhere (back button, sticky bars). */
   useEffect(() => {
-    const update = () => {
-      if (navbarRef.current) {
-        document.documentElement.style.setProperty(
-          "--navbar-height",
-          `${navbarRef.current.offsetHeight}px`
-        );
-      }
-    };
+    const header = headerRef.current;
+    if (!header) return undefined;
+    const update = () => document.documentElement.style.setProperty("--navbar-height", `${header.offsetHeight}px`);
     update();
-    if (!navbarRef.current || typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", update);
-      return () => window.removeEventListener("resize", update);
-    }
     const observer = new ResizeObserver(update);
-    observer.observe(navbarRef.current);
+    observer.observe(header);
     return () => observer.disconnect();
   }, []);
 
-  const openSearch = () => {
-    setSearchExpanded(true);
-    setTimeout(() => searchInputRef.current?.focus(), 60);
-  };
-
-  const closeSearch = useCallback(() => {
-    setSearchExpanded(false);
-    setSearchQuery("");
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > SCROLLED_PX);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleSearch = useCallback(() => {
-    const q = searchQuery.trim();
-    if (q) {
-      navigate(`/search?q=${encodeURIComponent(q)}`);
-      closeSearch();
-    }
-  }, [searchQuery, navigate, closeSearch]);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setQuery("");
+  }, []);
 
-  const handleSearchKey = (e) => {
-    if (e.key === "Enter") handleSearch();
-    if (e.key === "Escape") closeSearch();
-  };
+  // A new page starts with the search closed.
+  useEffect(closeSearch, [pathname, closeSearch]);
 
   useEffect(() => {
-    const onEsc = (e) => { if (e.key === "Escape") closeSearch(); };
-    document.addEventListener("keydown", onEsc);
-    return () => document.removeEventListener("keydown", onEsc);
-  }, [closeSearch]);
+    if (searchOpen) inputRef.current?.focus();
+  }, [searchOpen]);
+
+  const submit = (event) => {
+    event.preventDefault();
+    const term = query.trim();
+    if (term) navigate(`/search?q=${encodeURIComponent(term)}`);
+  };
+
+  const glass = "bg-black/45 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.35)]";
 
   return (
-    <header ref={navbarRef} className="absolute top-0 left-0 right-0 z-50">
-      {/* Translucent glassmorphism bar */}
-      <div className="w-full bg-black/20 backdrop-blur-md border-b border-white/[0.06]">
-        <div className="center-container">
-          <nav
-            className="flex items-center justify-between"
-            style={{ height: "clamp(2.75rem, 5vw, 3.5rem)" }}
-          >
+    <header
+      ref={headerRef}
+      className="pointer-events-none fixed inset-x-0 top-0 z-50"
+      style={{ padding: "clamp(0.6rem, 1.4vw, 1rem) clamp(0.75rem, 2.4vw, 1.75rem)" }}
+    >
+      <nav aria-label="Main" className="flex items-center justify-between" style={{ gap: "0.75rem" }}>
+        <Link
+          to="/"
+          aria-label="CinemaScope home"
+          className={`pointer-events-auto flex flex-shrink-0 items-center rounded-full transition-[background-color,border-color,box-shadow] duration-normal ${
+            scrolled ? glass : "border border-transparent"
+          }`}
+          style={{ height: "2.9rem", padding: "0 0.85rem" }}
+        >
+          <BrandMark />
+        </Link>
 
-            {/* ── LEFT: Search capsule ──────────────────────────── */}
-            <div className="flex items-center" style={{ flex: "1" }}>
-              <div
-                className="relative flex items-center rounded-full border border-white/10 bg-white/[0.06] overflow-hidden"
-                role="search"
-                style={{
-                  height: "clamp(2rem, 3.5vw, 2.5rem)",
-                  width: searchExpanded ? "clamp(200px, 28vw, 340px)" : "clamp(2rem, 3.5vw, 2.5rem)",
-                  transition: "width var(--duration-search) var(--ease-cinematic), box-shadow var(--duration-normal) var(--ease-cinematic)",
-                  boxShadow: searchExpanded ? "0 0 0 1px rgba(255,255,255,0.15)" : "none",
-                }}
-                onClick={!searchExpanded ? openSearch : undefined}
-              >
-                {/* Search icon — always visible, left-anchored */}
-                <button
-                  type="button"
-                  onClick={searchExpanded ? handleSearch : openSearch}
-                  aria-label={searchExpanded ? "Submit search" : "Open search"}
-                  aria-expanded={searchExpanded}
-                  className="flex-shrink-0 flex items-center justify-center text-white/50 hover:text-white transition-colors duration-fast cursor-pointer"
-                  style={{
-                    width: "clamp(2rem, 3.5vw, 2.5rem)",
-                    height: "clamp(2rem, 3.5vw, 2.5rem)",
-                  }}
-                >
-                  <SearchIcon sx={{ fontSize: "clamp(0.95rem, 1.6vw, 1.2rem)" }} />
-                </button>
-
-                {/* Input — slides in when expanded */}
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onKeyDown={handleSearchKey}
-                  placeholder="Search films, people…"
-                  aria-label="Search"
-                  className="flex-1 min-w-0 bg-transparent text-white placeholder-white/30 outline-none font-body"
-                  style={{
-                    fontSize: "clamp(0.75rem, 1.2vw, 0.875rem)",
-                    opacity: searchExpanded ? 1 : 0,
-                    pointerEvents: searchExpanded ? "auto" : "none",
-                    transition: "opacity 200ms ease",
-                    paddingRight: searchExpanded ? "0.25rem" : 0,
-                  }}
-                />
-
-                {/* Close button */}
-                {searchExpanded && (
-                  <button
-                    type="button"
-                    onClick={closeSearch}
-                    aria-label="Close search"
-                    className="flex-shrink-0 flex items-center justify-center text-white/30 hover:text-white/80 transition-colors duration-fast cursor-pointer"
-                    style={{
-                      width: "clamp(1.75rem, 3vw, 2.25rem)",
-                      height: "clamp(2rem, 3.5vw, 2.5rem)",
-                    }}
+        <div className={`pointer-events-auto flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
+          {searchOpen ? (
+            <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
+              <SearchRoundedIcon className="text-white/70" sx={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => event.key === "Escape" && closeSearch()}
+                placeholder="Search films and people"
+                aria-label="Search films and people"
+                className="nav-search-input bg-transparent font-body text-white placeholder-white/55 outline-none"
+                style={{ fontSize: "0.92rem", padding: "0.5rem 0.4rem" }}
+              />
+              <IconButton label="Close search" onClick={closeSearch}>
+                <CloseRoundedIcon sx={{ fontSize: "1.2rem" }} />
+              </IconButton>
+            </form>
+          ) : (
+            <>
+              {LINKS.map(({ to, label, Icon, end }) => {
+                const active = Boolean(matchPath({ path: to, end: Boolean(end) }, pathname));
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={label}
+                    className={`nav-item flex items-center rounded-full font-body font-medium transition-colors duration-fast ${
+                      active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
+                    }`}
+                    style={{ height: "2.35rem", padding: "0 0.95rem", gap: "0.4rem", fontSize: "0.88rem" }}
                   >
-                    <CloseIcon sx={{ fontSize: "clamp(0.8rem, 1.3vw, 1rem)" }} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* ── CENTER: Wordmark ──────────────────────────────── */}
-            <Link
-              to="/"
-              aria-label="CinemaScope home"
-              className="flex-shrink-0 select-none absolute left-1/2 -translate-x-1/2 rounded-sm"
-            >
-              <span
-                className="font-wordmark font-black italic text-white hover:text-white/80 transition-colors duration-fast tracking-tight"
-                style={{ fontSize: "clamp(1.1rem, 2.2vw, 1.5rem)" }}
-              >
-                CinemaScope
-              </span>
-            </Link>
-
-            {/* ── RIGHT: Compare link + Avatar ──────────────────── */}
-            <div className="flex items-center justify-end gap-3" style={{ flex: "1" }}>
-              {/* Compare link — hidden on mobile to save space */}
-              <Link
-                to="/compare"
-                className="hidden sm:block font-body text-white/40 hover:text-white transition-colors duration-fast cursor-pointer"
-                style={{ fontSize: "clamp(0.6rem,0.9vw,0.75rem)" }}
-                aria-label="Compare films"
-              >
-                Compare
-              </Link>
-
-              <Link
-                to="/compare"
-                className="sm:hidden flex items-center justify-center rounded-full bg-white/[0.06] border border-white/10 text-white/50 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-normal"
-                style={{
-                  width: "clamp(1.75rem, 3vw, 2.25rem)",
-                  height: "clamp(1.75rem, 3vw, 2.25rem)",
-                }}
-                aria-label="Compare films"
-              >
-                <CompareArrowsOutlinedIcon sx={{ fontSize: "clamp(0.9rem, 1.5vw, 1.1rem)" }} />
-              </Link>
-
+                    <Icon sx={{ fontSize: "1.15rem" }} />
+                    <span className="hidden sm:inline">{label}</span>
+                  </Link>
+                );
+              })}
+              <span aria-hidden className="bg-white/15" style={{ width: "1px", height: "1.25rem", margin: "0 0.3rem" }} />
+              <IconButton label="Search" onClick={() => setSearchOpen(true)}>
+                <SearchRoundedIcon sx={{ fontSize: "1.3rem" }} />
+              </IconButton>
               <Link
                 to={isAuthenticated ? "/profile" : "/login"}
-                aria-label={isAuthenticated ? "Go to profile" : "Sign in"}
-                className="transition-all duration-normal hover:scale-105 active:scale-95 rounded-full"
+                aria-label={isAuthenticated ? "Your profile" : "Sign in"}
+                className="nav-item flex flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-fast hover:bg-white/10 hover:text-white"
+                style={{ width: "2.35rem", height: "2.35rem" }}
               >
                 {isAuthenticated && user?.user_metadata?.avatar_url ? (
                   <img
                     src={user.user_metadata.avatar_url}
-                    alt={user.user_metadata.full_name || user.email || "Profile"}
-                    className="rounded-full object-cover ring-2 ring-white/15 hover:ring-white/40 transition-all duration-normal"
-                    style={{
-                      width: "clamp(1.75rem, 3vw, 2.25rem)",
-                      height: "clamp(1.75rem, 3vw, 2.25rem)",
-                    }}
+                    alt=""
+                    className="rounded-full object-cover"
+                    style={{ width: "1.75rem", height: "1.75rem" }}
                   />
                 ) : (
-                  <div
-                    className="rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-normal"
-                    style={{
-                      width: "clamp(1.75rem, 3vw, 2.25rem)",
-                      height: "clamp(1.75rem, 3vw, 2.25rem)",
-                    }}
-                  >
-                    <PersonOutlineIcon sx={{ fontSize: "clamp(0.9rem, 1.5vw, 1.1rem)" }} />
-                  </div>
+                  <PersonOutlineRoundedIcon sx={{ fontSize: "1.3rem" }} />
                 )}
               </Link>
-            </div>
-
-          </nav>
+            </>
+          )}
         </div>
-      </div>
+      </nav>
     </header>
   );
 };
