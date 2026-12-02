@@ -18,7 +18,8 @@ export async function onRequestGet(context) {
   const year = film.release_date?.slice(0, 4);
   const still = art?.films?.[id]?.path ?? film.backdrop_path;
   const image = tmdbImage("w1280", still) ?? tmdbImage("w780", film.poster_path);
-  const facts = [year, film.runtime ? `${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m` : null, film.genres?.slice(0, 2).map((g) => g.name).join(", ")]
+  // The year is already in the title.
+  const facts = [film.runtime ? `${Math.floor(film.runtime / 60)}h ${film.runtime % 60}m` : null, film.genres?.slice(0, 2).map((g) => g.name).join(", ")]
     .filter(Boolean)
     .join(" · ");
 
