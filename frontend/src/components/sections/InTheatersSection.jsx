@@ -11,6 +11,7 @@ const InTheatersSection = () => {
 
   return (
     <section
+      id="in-theaters"
       className="w-full bg-section-light text-ink"
       style={{ padding: "clamp(2rem, 5vw, 4.5rem) 0 clamp(1.75rem, 4vw, 3.75rem)" }}
     >

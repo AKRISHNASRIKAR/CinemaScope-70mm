@@ -547,3 +547,110 @@ button:focus-visible, a:focus-visible {
     filter: none !important;
   }
 }
+
+/* ── Film timeline (person career, profile year) ──────────────── */
+.film-timeline-bar {
+  width: min(70%, 1.75rem);
+}
+
+.film-timeline-block {
+  display: block;
+  width: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.28;
+  transition: opacity var(--duration-fast, 150ms) ease;
+}
+
+button:hover > .film-timeline-bar .film-timeline-block {
+  opacity: 0.55;
+}
+
+.film-timeline-bar.is-active .film-timeline-block {
+  opacity: 1;
+}
+
+/* Sections the footer links to sit clear of the fixed navbar. */
+section[id] {
+  scroll-margin-top: calc(var(--navbar-height, 4rem) + 1rem);
+}
+
+/* ── Genre page: numbered top ten, two columns on wide screens ── */
+.genre-ranking {
+  display: grid;
+  grid-auto-flow: row;
+  column-gap: clamp(2rem, 5vw, 4.5rem);
+}
+
+.genre-ranking > li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+}
+
+@media (min-width: 64rem) {
+  .genre-ranking {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    grid-auto-flow: column;
+  }
+
+  .genre-ranking > li:nth-child(6) {
+    border-top: 0;
+  }
+}
+
+/* ── Compare: two films face to face ──────────────────────────── */
+.compare-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.compare-side {
+  min-height: clamp(20rem, 46svh, 26rem);
+}
+
+.compare-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.75rem;
+  height: 3.75rem;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+}
+
+@media (min-width: 48rem) {
+  .compare-hero {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .compare-side {
+    min-height: clamp(28rem, 72svh, 40rem);
+  }
+
+  .compare-vs {
+    top: auto;
+    bottom: clamp(7rem, 16svh, 9rem);
+    transform: translateX(-50%);
+  }
+}
+
+/* VS until pointed at or focused, then the swap it performs. */
+.compare-vs-icon,
+.compare-vs:enabled:hover .compare-vs-text,
+.compare-vs:focus-visible .compare-vs-text {
+  display: none !important;
+}
+
+.compare-vs:enabled:hover .compare-vs-icon,
+.compare-vs:focus-visible .compare-vs-icon {
+  display: block !important;
+}
+
+.compare-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(6.5rem, 14vw, 10rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.95rem 0;
+}

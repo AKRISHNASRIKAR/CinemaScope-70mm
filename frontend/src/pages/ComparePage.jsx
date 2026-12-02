@@ -1,43 +1,118 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
-import { fetcher } from "@/lib/api/fetcher";
-
-import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
-import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SearchIcon from "@mui/icons-material/Search";
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
 
 import Footer from "@/components/layout/Footer";
-import BackButton from "@/components/ui/BackButton";
-import LazyImage from "@/components/ui/LazyImage";
 import SEO from "@/components/seo/SEO";
-import { posterUrl } from "@/lib/utils/tmdbImage";
+import BackButton from "@/components/ui/BackButton";
+import TitleLogo from "@/components/ui/TitleLogo";
+import { useFilmImages } from "@/hooks/useFilmImages";
 import { useMovieSearch } from "@/hooks/useMovieSearch";
+import { fetcher } from "@/lib/api/fetcher";
+import { backdropUrl, posterUrl, profileUrl } from "@/lib/utils/tmdbImage";
 
-const formatNumber = (value) => (Number.isFinite(value) && value > 0 ? value.toLocaleString("en-US") : "—");
+const SHARED_SHOWN = 4;
+
+const formatNumber = (value) => (value > 0 ? value.toLocaleString("en-US") : "—");
 const formatMoney = (value) =>
-  Number.isFinite(value) && value > 0
-    ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(value)
-    : "—";
-const formatRuntime = (value) => {
-  if (!value) return "—";
-  const hours = Math.floor(value / 60);
-  const minutes = value % 60;
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
-};
+  value > 0 ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumSignificantDigits: 3 }).format(value) : "—";
+const formatRuntime = (minutes) => (minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—");
+const formatDate = (date) =>
+  date ? new Date(`${date}T00:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 const formatYear = (date) => (date ? date.slice(0, 4) : "—");
-const formatGenres = (film) => film?.genres?.map((genre) => genre.name).join(", ") || "—";
 const getTitle = (film) => film?.title || film?.name || "Untitled";
+const directorsOf = (credits) => (credits?.crew ?? []).filter((person) => person.job === "Director");
 
-const getWinner = (left, right, mode = "higher") => {
-  if (!Number.isFinite(left) || !Number.isFinite(right) || left === right) return null;
-  return mode === "lower" ? (left < right ? "left" : "right") : left > right ? "left" : "right";
-};
+/** "left", "right" or null when the larger number wins. */
+const larger = (left, right) => (!(left > 0) || !(right > 0) || left === right ? null : left > right ? "left" : "right");
 
-const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
+/* ── Verdict: one headline and a sentence, from the numbers ─────── */
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+const spell = (n) => NUMBER_WORDS[n] ?? String(n);
+
+function verdict(a, b, creditsA, creditsB, shared) {
+  const yearA = Number(a.release_date?.slice(0, 4));
+  const yearB = Number(b.release_date?.slice(0, 4));
+  const gap = Math.abs(yearA - yearB);
+  const apart = !yearA || !yearB ? "" : gap === 0 ? `, both from ${yearA}` : `, ${spell(gap)} ${gap === 1 ? "year" : "years"} apart`;
+
+  const directorsB = new Set(directorsOf(creditsB).map((person) => person.id));
+  const sameDirector = directorsOf(creditsA).find((person) => directorsB.has(person.id));
+  let headline;
+  if (sameDirector) headline = `Same director${apart}.`;
+  else if (shared.length) headline = `${shared[0].name} is in both${apart}.`;
+  else if (yearA && yearB) headline = gap === 0 ? `Both from ${yearA}.` : `${gap} ${gap === 1 ? "year" : "years"} apart.`;
+  else headline = `${getTitle(a)} and ${getTitle(b)}.`;
+
+  /* Facts as [subject, clause], then clauses about the same film joined. */
+  const facts = [];
+  const runtimeGap = Math.abs((a.runtime ?? 0) - (b.runtime ?? 0));
+  if (a.runtime && b.runtime && runtimeGap >= 5) facts.push([a.runtime > b.runtime ? a : b, `runs ${runtimeGap} minutes longer`]);
+  if (a.revenue > 0 && b.revenue > 0) {
+    const [more, less] = a.revenue > b.revenue ? [a, b] : [b, a];
+    const ratio = more.revenue / less.revenue;
+    if (ratio >= 2.5) facts.push([more, `has earned ${Math.round(ratio)} times as much`]);
+    else if (ratio >= 1.8) facts.push([more, "has earned twice as much"]);
+    else if (ratio >= 1.15) facts.push([more, "has earned more"]);
+  }
+  if (a.vote_count > 0 && b.vote_count > 0 && Math.abs(a.vote_average - b.vote_average) >= 0.1) {
+    facts.push([a.vote_average > b.vote_average ? a : b, "rates higher"]);
+  }
+
+  const sentences = [];
+  for (const [film, clause] of facts) {
+    const last = sentences.at(-1);
+    if (last?.film === film) last.clauses.push(clause);
+    else sentences.push({ film, clauses: [clause] });
+  }
+  const detail = sentences.map(({ film, clauses }) => `${getTitle(film)} ${clauses.join(" and ")}.`).join(" ");
+  return { headline, detail };
+}
+
+/* ── People who worked on both ─────────────────────────────────── */
+function sharedPeople(creditsA, creditsB) {
+  const collect = (credits) => {
+    const people = new Map();
+    for (const person of credits?.cast ?? []) {
+      const entry = people.get(person.id) ?? { person, roles: [], order: Infinity, directs: false };
+      entry.roles.push(person.character || "Cast");
+      entry.order = Math.min(entry.order, person.order ?? 99);
+      people.set(person.id, entry);
+    }
+    for (const person of credits?.crew ?? []) {
+      const entry = people.get(person.id) ?? { person, roles: [], order: Infinity, directs: false };
+      if (!entry.roles.includes(person.job)) entry.roles.push(person.job);
+      entry.directs ||= person.job === "Director";
+      people.set(person.id, entry);
+    }
+    return people;
+  };
+  /* Directing leads, so "Director, Writer" rather than "Producer, Writer". */
+  const lead = (roles) => [...roles].sort((x, y) => (y === "Director") - (x === "Director"));
+  const a = collect(creditsA);
+  const b = collect(creditsB);
+  const rank = (x, y) => (x.directs ? 0 : x.order < Infinity && y.order < Infinity ? 1 : 2);
+
+  return [...a.entries()]
+    .filter(([id]) => b.has(id))
+    .map(([id, x]) => {
+      const y = b.get(id);
+      return {
+        id,
+        name: x.person.name,
+        profile_path: x.person.profile_path ?? y.person.profile_path,
+        rolesA: lead(x.roles).slice(0, 2).join(", "),
+        rolesB: lead(y.roles).slice(0, 2).join(", "),
+        rank: Math.min(rank(x, y), rank(y, x)),
+        order: Math.min(x.order, y.order),
+      };
+    })
+    .sort((x, y) => x.rank - y.rank || x.order - y.order || Boolean(y.profile_path) - Boolean(x.profile_path));
+}
+const FilmSearch = ({ onSelect, onCancel, placeholder = "Search for a film", autoFocus = false }) => {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const listboxId = useId();
@@ -64,7 +139,8 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
   const handleKeyDown = useCallback(
     (event) => {
       if (event.key === "Escape") {
-        clear();
+        if (query) clear();
+        else onCancel?.();
         return;
       }
       if (!results.length) return;
@@ -82,7 +158,7 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
         pick(results[activeIndex]);
       }
     },
-    [activeIndex, clear, pick, results]
+    [activeIndex, clear, onCancel, pick, query, results]
   );
 
   return (
@@ -90,7 +166,7 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
       <div className="relative flex items-center">
         <SearchIcon
           sx={{ fontSize: "clamp(0.9rem,1.4vw,1.08rem)" }}
-          className="pointer-events-none absolute left-3 text-white/32"
+          className="pointer-events-none absolute left-3.5 text-white/60"
         />
         <input
           type="text"
@@ -98,8 +174,9 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          className="w-full rounded-card border border-white/10 bg-black/30 font-body text-white outline-none transition-all duration-normal placeholder:text-white/28 focus:border-gold/45 focus:bg-black/45 focus:ring-1 focus:ring-gold/25"
-          style={{ padding: "0.72rem 2.65rem 0.72rem 2.35rem", fontSize: "clamp(0.78rem,1.05vw,0.9rem)" }}
+          autoFocus={autoFocus}
+          className="w-full rounded-full border border-white/15 bg-black/45 font-body text-white outline-none backdrop-blur-md transition-colors duration-normal placeholder:text-white/55 focus:border-white/40"
+          style={{ padding: "0.7rem 2.65rem 0.7rem 2.4rem", fontSize: "0.9rem" }}
           aria-label={placeholder}
           role="combobox"
           aria-autocomplete="list"
@@ -123,7 +200,7 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
       {results.length > 0 && (
         <div
           id={listboxId}
-          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-card border border-white/10 bg-elevated shadow-card-hover"
+          className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-card border border-white/10 bg-elevated text-left shadow-card-hover"
           role="listbox"
           aria-label="Search results"
         >
@@ -155,7 +232,7 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
                 <p className="line-clamp-1 font-body font-medium text-white" style={{ fontSize: "clamp(0.76rem,1vw,0.88rem)" }}>
                   {getTitle(film)}
                 </p>
-                <p className="mt-0.5 font-mono text-muted" style={{ fontSize: "0.62rem" }}>
+                <p className="mt-0.5 font-body text-white/60" style={{ fontSize: "0.75rem" }}>
                   {formatYear(film.release_date)}
                 </p>
               </div>
@@ -173,367 +250,242 @@ const FilmSearch = ({ onSelect, placeholder = "Search a film..." }) => {
   );
 };
 
-const FilmSkeleton = () => (
-  <div className="rounded-card border border-white/10 bg-white/[0.025] p-3">
-    <div className="aspect-[2/3] rounded-card skeleton" />
-    <div className="mt-4 h-5 w-3/4 rounded skeleton" />
-    <div className="mt-2 h-3 w-1/2 rounded skeleton" />
-  </div>
-);
+/* ── One half of the face-off ──────────────────────────────────── */
+const Side = ({ film, credits, isLoading, error, side, onSelect, onClear }) => {
+  const [changing, setChanging] = useState(false);
+  const { logo, isLoading: logoLoading } = useFilmImages(film, { logoOnly: true, enabled: Boolean(film) });
+  const directors = directorsOf(credits).map((person) => person.name).slice(0, 2).join(" & ");
 
-const EmptySlot = ({ label, eyebrow, onSelect }) => (
-  <div className="rounded-card border border-dashed border-white/14 bg-white/[0.025] p-3">
-    <div
-      className="flex aspect-[2/3] flex-col items-center justify-center rounded-card bg-black/25 text-center"
-      style={{ gap: "0.85rem", padding: "clamp(1rem, 3vw, 1.5rem)" }}
-    >
-      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/38">
-        <AddIcon sx={{ fontSize: "1.2rem" }} />
-      </div>
-      <div>
-        <p className="font-mono uppercase text-gold" style={{ fontSize: "0.58rem", letterSpacing: "0.2em" }}>
-          {eyebrow}
+  const pick = (next) => {
+    setChanging(false);
+    onSelect(next.id);
+  };
+
+  if (isLoading) return <div className="compare-side skeleton" aria-busy="true" />;
+
+  if (!film) {
+    return (
+      <div className="compare-side flex flex-col items-center justify-center bg-surface text-center" style={{ gap: "1rem", padding: "clamp(1.5rem, 4vw, 3rem)" }}>
+        <p className="font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(1.6rem, 3vw, 2.4rem)", letterSpacing: "-0.04em", lineHeight: 0.95 }}>
+          {side === "a" ? "First film" : "Second film"}
         </p>
-        <p className="mt-2 font-body text-white/55" style={{ fontSize: "clamp(0.78rem,1vw,0.9rem)" }}>
-          Search for a film to compare.
-        </p>
+        {error && <p className="font-body text-white/70" style={{ fontSize: "0.85rem" }}>That film could not be loaded. Choose another.</p>}
+        <div className="w-full" style={{ maxWidth: "22rem" }}>
+          <FilmSearch onSelect={pick} placeholder="Search for a film" />
+        </div>
       </div>
-    </div>
-    <div className="mt-3">
-      <FilmSearch onSelect={(film) => onSelect(film.id)} placeholder={label} />
-    </div>
-  </div>
-);
-
-const ErrorSlot = ({ label, onClear }) => (
-  <div className="rounded-card border border-red-400/20 bg-red-400/[0.04] p-5">
-    <div className="flex items-start gap-3">
-      <ErrorOutlineIcon sx={{ fontSize: "1.15rem", color: "rgb(248 113 113)", flexShrink: 0 }} />
-      <div className="min-w-0">
-        <p className="font-body font-semibold text-white">{label}</p>
-        <p className="mt-1 font-body text-white/55" style={{ fontSize: "0.82rem" }}>
-          This film could not be loaded. Try picking another title.
-        </p>
-        <button
-          type="button"
-          onClick={onClear}
-          className="mt-4 rounded-full border border-white/10 px-4 py-2 font-body text-white/68 transition-colors duration-fast hover:border-white/25 hover:text-white focus-ring cursor-pointer"
-          style={{ fontSize: "0.78rem" }}
-        >
-          Clear slot
-        </button>
-      </div>
-    </div>
-  </div>
-);
-
-const FilmPosterPanel = ({ film, side, isLoading, error, onSelect, onClear }) => {
-  const navigate = useNavigate();
-
-  if (isLoading) return <FilmSkeleton />;
-  if (error) return <ErrorSlot label={`${side} failed`} onClear={onClear} />;
-  if (!film) return <EmptySlot eyebrow={side} label={`Search ${side.toLowerCase()}...`} onSelect={onSelect} />;
-
-  const poster = posterUrl(film.poster_path, "w500") ?? "/fallback-image-film.jpg";
-  const rating = film.vote_average ? film.vote_average.toFixed(1) : "—";
+    );
+  }
 
   return (
-    <article className="group min-w-0 rounded-card border border-white/10 bg-white/[0.035] p-3 transition-colors duration-normal hover:border-white/18">
-      <div className="relative overflow-hidden rounded-card bg-surface shadow-card-hover">
-        <div className="aspect-[2/3]">
-          <LazyImage
-            src={poster}
-            alt={`${getTitle(film)} poster`}
-            fallbackType="poster"
-            eager={true}
-            fetchPriority="high"
-            className="poster-image h-full w-full object-cover"
+    <div className="compare-side relative isolate flex flex-col items-center justify-end overflow-hidden text-center">
+      {film.backdrop_path && (
+        <img src={backdropUrl(film.backdrop_path, "w1280")} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" {...{ fetchpriority: "high" }} />
+      )}
+      <div
+        className="absolute inset-0 -z-10"
+        style={{ background: "linear-gradient(to bottom, rgba(9,9,9,0.65) 0%, rgba(9,9,9,0.05) 22%, rgba(9,9,9,0.35) 55%, var(--color-base) 100%)" }}
+        aria-hidden
+      />
+      <div className="flex w-full flex-col items-center" style={{ gap: "0.8rem", padding: "0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.25rem)" }}>
+        <Link to={`/film/${film.id}`} className="block w-full rounded-sm focus-ring" aria-label={getTitle(film)}>
+          <TitleLogo
+            key={film.id}
+            title={getTitle(film)}
+            logo={logo}
+            isLoading={logoLoading}
+            align="center"
+            maxWidth="min(100%, 26rem)"
+            maxHeight="clamp(4rem, 9vw, 7rem)"
+            scale="clamp(9rem, 15vw, 15rem)"
+            fallbackSize="clamp(1.8rem, 3.4vw, 3rem)"
           />
-        </div>
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/82 via-black/20 to-transparent p-4">
-          <p className="font-mono uppercase text-gold" style={{ fontSize: "0.58rem", letterSpacing: "0.2em" }}>
-            {formatYear(film.release_date)}
-          </p>
-          <h2 className="mt-1 line-clamp-2 font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(1.3rem,3vw,2.35rem)", lineHeight: 0.9 }}>
-            {getTitle(film)}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClear}
-          aria-label={`Remove ${getTitle(film)}`}
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/65 text-white/62 opacity-100 transition-all duration-fast hover:bg-black/85 hover:text-white focus-ring cursor-pointer sm:opacity-0 sm:group-hover:opacity-100"
-        >
-          <CloseIcon sx={{ fontSize: "1rem" }} />
-        </button>
+        </Link>
+        <p className="font-body text-white/85" style={{ fontSize: "0.95rem" }}>
+          {[formatYear(film.release_date), directors].filter(Boolean).join(" · ")}
+        </p>
+        {changing ? (
+          <div className="w-full" style={{ maxWidth: "22rem" }}>
+            <FilmSearch onSelect={pick} onCancel={() => setChanging(false)} placeholder={`Replace ${getTitle(film)}`} autoFocus />
+          </div>
+        ) : (
+          <div className="flex" style={{ gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={() => setChanging(true)}
+              className="rounded-full border border-white/15 bg-black/40 font-body font-semibold text-white backdrop-blur-md transition-colors duration-fast hover:bg-black/60 cursor-pointer focus-ring"
+              style={{ padding: "0.5rem 1.1rem", fontSize: "0.82rem" }}
+            >
+              Change film
+            </button>
+            <button
+              type="button"
+              onClick={onClear}
+              aria-label={`Remove ${getTitle(film)}`}
+              className="flex items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/80 backdrop-blur-md transition-colors duration-fast hover:bg-black/60 hover:text-white cursor-pointer focus-ring"
+              style={{ width: "2.2rem", height: "2.2rem" }}
+            >
+              <CloseIcon sx={{ fontSize: "1rem" }} />
+            </button>
+          </div>
+        )}
       </div>
-
-      <div className="mt-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          {film.tagline && (
-            <p className="line-clamp-2 font-body italic text-white/50" style={{ fontSize: "clamp(0.72rem,1vw,0.86rem)" }}>
-              {film.tagline}
-            </p>
-          )}
-          <p className="mt-2 line-clamp-3 font-body text-white/56" style={{ fontSize: "clamp(0.72rem,1vw,0.86rem)" }}>
-            {film.overview || "No overview available."}
-          </p>
-        </div>
-        <div className="flex flex-shrink-0 flex-col items-center rounded-card border border-gold/25 bg-gold/10 px-3 py-2 text-gold">
-          <span className="font-wordmark font-black" style={{ fontSize: "1.28rem", lineHeight: 1 }}>
-            {rating}
-          </span>
-          <span className="font-mono uppercase text-gold/70" style={{ fontSize: "0.48rem", letterSpacing: "0.12em" }}>
-            TMDB
-          </span>
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <FilmSearch onSelect={(nextFilm) => onSelect(nextFilm.id)} placeholder={`Replace ${side.toLowerCase()}...`} />
-        <button
-          type="button"
-          onClick={() => navigate(`/film/${film.id}`)}
-          className="flex flex-shrink-0 items-center gap-2 rounded-full border border-gold/30 px-4 py-2 font-body font-semibold text-gold transition-all duration-normal hover:border-gold/60 hover:bg-gold/10 focus-ring cursor-pointer"
-          style={{ fontSize: "0.78rem" }}
-        >
-          Open <OpenInNewIcon sx={{ fontSize: "0.9rem" }} />
-        </button>
-      </div>
-    </article>
+    </div>
   );
 };
 
-const MetricValue = ({ value, winner }) => (
-  <span
-    className={`block rounded-card border px-3 py-2 text-right font-body transition-colors duration-normal ${
-      winner ? "border-gold/35 bg-gold/10 text-gold" : "border-white/8 bg-white/[0.025] text-white/76"
-    }`}
-    style={{ fontSize: "clamp(0.76rem,1vw,0.9rem)" }}
-  >
-    {value}
-  </span>
-);
-
-const ComparisonRow = ({ label, left, right, winner }) => (
-  <div className="grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-white/8 py-3 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1fr)] sm:items-center">
-    <MetricValue value={left} winner={winner === "left"} />
-    <p className="order-first font-mono uppercase text-white/38 sm:order-none sm:text-center" style={{ fontSize: "0.58rem", letterSpacing: "0.18em" }}>
-      {label}
-    </p>
-    <MetricValue value={right} winner={winner === "right"} />
-  </div>
-);
-
-const ComparisonMatrix = ({ filmA, filmB }) => {
-  if (!filmA || !filmB) return null;
-
-  const rows = [
-    {
-      label: "Rating",
-      left: filmA.vote_average ? `${filmA.vote_average.toFixed(1)} / 10` : "—",
-      right: filmB.vote_average ? `${filmB.vote_average.toFixed(1)} / 10` : "—",
-      winner: getWinner(filmA.vote_average, filmB.vote_average),
-    },
-    {
-      label: "Votes",
-      left: formatNumber(filmA.vote_count),
-      right: formatNumber(filmB.vote_count),
-      winner: getWinner(filmA.vote_count, filmB.vote_count),
-    },
-    {
-      label: "Runtime",
-      left: formatRuntime(filmA.runtime),
-      right: formatRuntime(filmB.runtime),
-      winner: getWinner(filmA.runtime, filmB.runtime, "lower"),
-    },
-    {
-      label: "Release",
-      left: formatYear(filmA.release_date),
-      right: formatYear(filmB.release_date),
-    },
-    {
-      label: "Budget",
-      left: formatMoney(filmA.budget),
-      right: formatMoney(filmB.budget),
-      winner: getWinner(filmA.budget, filmB.budget),
-    },
-    {
-      label: "Revenue",
-      left: formatMoney(filmA.revenue),
-      right: formatMoney(filmB.revenue),
-      winner: getWinner(filmA.revenue, filmB.revenue),
-    },
-    {
-      label: "Genres",
-      left: formatGenres(filmA),
-      right: formatGenres(filmB),
-    },
-    {
-      label: "Status",
-      left: filmA.status || "—",
-      right: filmB.status || "—",
-    },
-  ];
-
+/* ── Side by side ──────────────────────────────────────────────── */
+const Row = ({ label, left, right, winner, isRating, small }) => {
+  const tone = (side) =>
+    isRating ? (winner && winner !== side ? "text-gold/55" : "text-gold") : winner && winner !== side ? "text-white/50" : "text-white";
+  const value = (side, text) => (
+    <span
+      className={`font-body ${winner === side ? "font-semibold" : "font-medium"} ${tone(side)}`}
+      style={{
+        fontSize: small ? "0.9rem" : "clamp(1.1rem, 1.6vw, 1.35rem)",
+        paddingBottom: "0.2rem",
+        borderBottom: `2px solid ${winner === side && !isRating ? "currentColor" : "transparent"}`,
+      }}
+    >
+      {isRating && text !== "—" ? `★ ${text}` : text}
+    </span>
+  );
   return (
-    <section className="rounded-card border border-white/10 bg-white/[0.025] p-4 sm:p-5" aria-labelledby="comparison-matrix-heading">
-      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono uppercase text-gold" style={{ fontSize: "0.58rem", letterSpacing: "0.22em" }}>
-            Breakdown
-          </p>
-          <h2 id="comparison-matrix-heading" className="mt-1 font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(1.55rem,3vw,2.55rem)", lineHeight: 0.9 }}>
-            Side by side
-          </h2>
-        </div>
-        <p className="font-body text-white/45" style={{ fontSize: "clamp(0.72rem,1vw,0.84rem)" }}>
-          Gold highlights the stronger numeric value.
-        </p>
-      </div>
-      <div>
-        {rows.map((row) => (
-          <ComparisonRow key={row.label} {...row} />
+    <div className="compare-row border-b border-white/10">
+      <dd className="text-right">{value("left", left)}</dd>
+      <dt className="text-center font-body font-medium text-white/65" style={{ fontSize: "0.8rem" }}>{label}</dt>
+      <dd>{value("right", right)}</dd>
+    </div>
+  );
+};
+
+const Breakdown = ({ a, b }) => {
+  const genres = (film) => film.genres?.map((genre) => genre.name).join(", ") || "—";
+  return (
+    <dl className="border-t border-white/10" aria-label="Side by side">
+      <Row label="TMDB rating" left={a.vote_count ? a.vote_average.toFixed(1) : "—"} right={b.vote_count ? b.vote_average.toFixed(1) : "—"} winner={a.vote_count && b.vote_count ? larger(a.vote_average, b.vote_average) : null} isRating />
+      <Row label="Ratings" left={formatNumber(a.vote_count)} right={formatNumber(b.vote_count)} winner={larger(a.vote_count, b.vote_count)} />
+      <Row label="Runtime" left={formatRuntime(a.runtime)} right={formatRuntime(b.runtime)} />
+      <Row label="Released" left={formatDate(a.release_date)} right={formatDate(b.release_date)} />
+      <Row label="Budget" left={formatMoney(a.budget)} right={formatMoney(b.budget)} />
+      <Row label="Box office" left={formatMoney(a.revenue)} right={formatMoney(b.revenue)} winner={larger(a.revenue, b.revenue)} />
+      <Row label="Genres" left={genres(a)} right={genres(b)} small />
+    </dl>
+  );
+};
+
+const InBoth = ({ people, a, b }) => {
+  const shown = people.filter((person) => person.profile_path).slice(0, SHARED_SHOWN);
+  const rest = people.length - shown.length;
+  return (
+    <section aria-labelledby="in-both-heading" style={{ marginTop: "clamp(3rem, 6vw, 4.5rem)" }}>
+      <h2 id="in-both-heading" className="font-wordmark font-black text-white" style={{ fontSize: "clamp(1.6rem, 2.6vw, 2rem)", letterSpacing: "-0.035em" }}>
+        In both films
+      </h2>
+      <p className="font-body text-white/65" style={{ fontSize: "0.875rem", marginTop: "0.4rem" }}>
+        {shown.length} {shown.length === 1 ? "person" : "people"}
+        {rest > 0 && `, plus ${rest} more in the crew`}
+      </p>
+      <ul className="grid grid-cols-2 md:grid-cols-4" style={{ gap: "clamp(0.75rem, 1.5vw, 1.25rem)", marginTop: "clamp(1.25rem, 2vw, 1.5rem)" }}>
+        {shown.map((person) => (
+          <li key={person.id}>
+            <Link to={`/person/${person.id}`} className="group relative block overflow-hidden rounded-card bg-surface focus-ring" style={{ aspectRatio: "4 / 5" }}>
+              <img src={profileUrl(person.profile_path, "h632")} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-slow group-hover:scale-[1.04]" />
+              <span className="absolute inset-0" style={{ background: "linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.88) 100%)" }} aria-hidden />
+              <span className="absolute inset-x-0 bottom-0 text-left" style={{ padding: "0.9rem 1rem" }}>
+                <span className="block font-body font-semibold text-white" style={{ fontSize: "1rem" }}>{person.name}</span>
+                <span className="block font-body text-white/80" style={{ fontSize: "0.78rem", lineHeight: 1.45, marginTop: "0.2rem" }}>
+                  {person.rolesA} in {getTitle(a)}
+                  <br />
+                  {person.rolesB} in {getTitle(b)}
+                </span>
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 };
 
+/* ── Page ──────────────────────────────────────────────────────── */
 const ComparePage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const idA = searchParams.get("a") || "";
   const idB = searchParams.get("b") || "";
 
-  const { data: filmA, error: errorA, isLoading: isLoadingA } = useSWR(idA ? `/movie/${idA}` : null, fetcher);
-  const { data: filmB, error: errorB, isLoading: isLoadingB } = useSWR(idB ? `/movie/${idB}` : null, fetcher);
+  const { data: filmA, error: errorA, isLoading: loadingA } = useSWR(idA ? `/movie/${idA}` : null, fetcher);
+  const { data: filmB, error: errorB, isLoading: loadingB } = useSWR(idB ? `/movie/${idB}` : null, fetcher);
+  const { data: creditsA } = useSWR(idA ? `/movie/${idA}/credits` : null, fetcher);
+  const { data: creditsB } = useSWR(idB ? `/movie/${idB}/credits` : null, fetcher);
 
   const setId = useCallback(
     (key, id) => {
       const next = new URLSearchParams(searchParams);
       if (id) next.set(key, id);
       else next.delete(key);
-      setSearchParams(next);
+      setSearchParams(next, { replace: true });
     },
     [searchParams, setSearchParams]
   );
-
-  const clearAll = useCallback(() => {
-    setSearchParams(new URLSearchParams());
-  }, [setSearchParams]);
 
   const swap = useCallback(() => {
     const next = new URLSearchParams();
     if (idB) next.set("a", idB);
     if (idA) next.set("b", idA);
-    setSearchParams(next);
+    setSearchParams(next, { replace: true });
   }, [idA, idB, setSearchParams]);
 
-  const pageTitle = useMemo(() => {
-    if (filmA && filmB) return `${getTitle(filmA)} vs ${getTitle(filmB)}`;
-    return "Film Comparison";
-  }, [filmA, filmB]);
-
-  const hasBoth = Boolean(idA && idB);
+  const both = filmA && filmB;
+  const shared = useMemo(() => (creditsA && creditsB ? sharedPeople(creditsA, creditsB) : []), [creditsA, creditsB]);
+  const summary = useMemo(() => (both ? verdict(filmA, filmB, creditsA, creditsB, shared) : null), [both, filmA, filmB, creditsA, creditsB, shared]);
+  const pageTitle = both ? `${getTitle(filmA)} vs ${getTitle(filmB)}` : "Compare films";
 
   return (
-    <div className="min-h-screen bg-base text-white flex flex-col">
+    <div className="min-h-screen bg-base text-white">
       <SEO
         title={pageTitle}
-        description="Compare two films side by side by rating, runtime, release year, budget, revenue, genres, posters, and overview."
+        description="Compare two films side by side: ratings, runtime, release, budget, box office, and the people who worked on both."
         canonicalPath={`/compare${searchParams.toString() ? `?${searchParams.toString()}` : ""}`}
       />
       <BackButton fallbackRoute="/" />
 
-      <section
-        className="relative isolate flex-1 overflow-hidden"
-        style={{ paddingTop: "calc(var(--navbar-height, 3.5rem) + clamp(2.2rem, 5vw, 4.4rem))", paddingBottom: "clamp(3rem, 7vw, 5rem)" }}
-      >
-        <div className="absolute inset-0 -z-10" aria-hidden>
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(201,168,67,0.13),transparent_30%),radial-gradient(circle_at_84%_6%,rgba(255,255,255,0.07),transparent_24%)]" />
-          <div className="absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-black/78 to-transparent" />
-        </div>
-
-        <div className="center-container">
-          <header className="border-y border-white/10" style={{ padding: "clamp(1rem, 2.4vw, 1.55rem) 0" }}>
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="min-w-0">
-                <p className="font-mono uppercase text-gold" style={{ fontSize: "clamp(0.52rem,0.82vw,0.64rem)", letterSpacing: "0.28em" }}>
-                  Compare
-                </p>
-                <h1 className="mt-2 font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(2.35rem,6.6vw,6.25rem)", lineHeight: 0.84, letterSpacing: "-0.055em" }}>
-                  Film Lab
-                </h1>
-              </div>
-
-              <div className="flex w-full max-w-3xl flex-col gap-3 sm:flex-row">
-                <FilmSearch onSelect={(film) => setId("a", film.id)} placeholder={filmA ? `Replace ${getTitle(filmA)}...` : "Search film A..."} />
-                <FilmSearch onSelect={(film) => setId("b", film.id)} placeholder={filmB ? `Replace ${getTitle(filmB)}...` : "Search film B..."} />
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-              <p className="font-body text-white/48" style={{ fontSize: "clamp(0.76rem,1.05vw,0.9rem)" }}>
-                Pick two films and compare the numbers, texture, and basic metadata without leaving the page.
-              </p>
-              <div className="flex flex-shrink-0 items-center gap-2 rounded-full border border-white/8 bg-black/25 p-1">
-                <button
-                  type="button"
-                  onClick={swap}
-                  disabled={!idA && !idB}
-                  className="flex items-center gap-2 rounded-full px-4 py-2 font-body font-semibold text-white/62 transition-all duration-normal hover:bg-white/[0.06] hover:text-white disabled:pointer-events-none disabled:opacity-35 focus-ring cursor-pointer"
-                  style={{ fontSize: "0.78rem" }}
-                >
-                  <SwapHorizIcon sx={{ fontSize: "1rem" }} /> Swap
-                </button>
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  disabled={!idA && !idB}
-                  className="rounded-full px-4 py-2 font-body font-semibold text-white/50 transition-all duration-normal hover:bg-white/[0.06] hover:text-white disabled:pointer-events-none disabled:opacity-35 focus-ring cursor-pointer"
-                  style={{ fontSize: "0.78rem" }}
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-          </header>
-
-          <section className="relative" style={{ marginTop: "clamp(1.4rem, 3vw, 2rem)" }} aria-label="Selected films">
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-start">
-              <FilmPosterPanel
-                side="Film A"
-                film={filmA}
-                isLoading={isLoadingA}
-                error={errorA}
-                onSelect={(id) => setId("a", id)}
-                onClear={() => setId("a", "")}
-              />
-
-              <div className="flex justify-center md:pt-[min(26vw,18rem)]">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] font-mono text-gold shadow-card">
-                  VS
-                </div>
-              </div>
-
-              <FilmPosterPanel
-                side="Film B"
-                film={filmB}
-                isLoading={isLoadingB}
-                error={errorB}
-                onSelect={(id) => setId("b", id)}
-                onClear={() => setId("b", "")}
-              />
-            </div>
-          </section>
-
-          {hasBoth && (
-            <div style={{ marginTop: "clamp(1.5rem, 3.5vw, 2.5rem)" }}>
-              <ComparisonMatrix filmA={filmA} filmB={filmB} />
-            </div>
-          )}
-        </div>
+      <h1 className="sr-only">{pageTitle}</h1>
+      <section className="compare-hero relative" aria-label="The two films">
+        <Side side="a" film={filmA} credits={creditsA} isLoading={loadingA} error={errorA} onSelect={(id) => setId("a", id)} onClear={() => setId("a", "")} />
+        <Side side="b" film={filmB} credits={creditsB} isLoading={loadingB} error={errorB} onSelect={(id) => setId("b", id)} onClear={() => setId("b", "")} />
+        <button
+          type="button"
+          onClick={swap}
+          disabled={!idA && !idB}
+          aria-label="Swap the two films"
+          className="compare-vs flex items-center justify-center rounded-full border border-white/20 bg-base font-wordmark font-black text-white transition-colors duration-fast hover:border-white/50 cursor-pointer disabled:cursor-default focus-ring"
+        >
+          <span className="compare-vs-text" style={{ fontSize: "1.05rem", letterSpacing: "-0.04em" }} aria-hidden>VS</span>
+          <SwapHorizRoundedIcon className="compare-vs-icon" sx={{ fontSize: "1.5rem" }} />
+        </button>
       </section>
+
+      {both ? (
+        <div className="page-container" style={{ maxWidth: "62rem", paddingTop: "clamp(2rem, 4vw, 3rem)", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+          <div className="text-center" style={{ marginBottom: "clamp(1.75rem, 3.5vw, 2.75rem)" }}>
+            <p className="font-wordmark font-black text-white" style={{ fontSize: "clamp(1.75rem, 3.4vw, 2.75rem)", letterSpacing: "-0.035em", lineHeight: 1.05 }}>
+              {summary.headline}
+            </p>
+            {summary.detail && (
+              <p className="font-body text-white/70" style={{ fontSize: "clamp(0.95rem, 1.2vw, 1.05rem)", marginTop: "0.75rem" }}>
+                {summary.detail}
+              </p>
+            )}
+          </div>
+          <Breakdown a={filmA} b={filmB} />
+          {shared.some((person) => person.profile_path) && <InBoth people={shared} a={filmA} b={filmB} />}
+        </div>
+      ) : (
+        <p className="page-container text-center font-body text-white/70" style={{ padding: "clamp(2rem, 4vw, 3rem) 0 clamp(4rem, 8vw, 6rem)", fontSize: "1rem" }}>
+          Choose two films to see how they compare. The link updates as you go, so you can share it.
+        </p>
+      )}
 
       <Footer />
     </div>

@@ -25,7 +25,7 @@ const ComingSoonSection = () => {
   if (!films.length) return null;
 
   return (
-    <section className="w-full bg-base text-white" style={{ padding: "clamp(2rem, 5vw, 4rem) 0" }}>
+    <section id="coming-soon" className="w-full bg-base text-white" style={{ padding: "clamp(2rem, 5vw, 4rem) 0" }}>
       <div className="center-container">
         <div
           className="flex flex-wrap items-start"

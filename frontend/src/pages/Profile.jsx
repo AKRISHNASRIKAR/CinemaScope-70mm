@@ -1,115 +1,236 @@
-import { useNavigate } from "react-router-dom";
+import { useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
 import Footer from "@/components/layout/Footer";
-import BackButton from "@/components/ui/BackButton";
-import FilmCard from "@/components/ui/FilmCard";
+import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
-import LogoutIcon from "@mui/icons-material/Logout";
-import HomeIcon from "@mui/icons-material/Home";
+import FilmTimeline from "@/components/ui/FilmTimeline";
+import { useFilmsById } from "@/hooks/useFilmsById";
+import { useMyReviews } from "@/hooks/useMyReviews";
 import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { useWatchlist } from "@/hooks/useWatchlist";
+import { monthDay } from "@/lib/utils/formatDate";
+import { posterUrl } from "@/lib/utils/tmdbImage";
 
-const toFilmCardData = (item) => ({
-  id: item.tmdb_id,
-  title: item.title,
-  poster_path: item.poster_path,
-});
+const HISTORY_LIMIT = 100;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const STEPS = ["½", "1", "1½", "2", "2½", "3", "3½", "4", "4½", "5"];
 
-const formatSavedDate = (date) => {
-  if (!date) return undefined;
-  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-};
+/** Ratings are stored 1–10 in half stars. */
+const stars = (rating) => "★".repeat(Math.floor(rating / 2)) + (rating % 2 ? "½" : "");
+const starCount = (rating) => STEPS[rating - 1];
 
-const SavedFilmsSection = ({ title, label, items, isLoading, dateKey, emptyText }) => {
-  const visibleItems = items.slice(0, 6);
+const heading = { fontSize: "clamp(1.9rem, 4vw, 3.4rem)", lineHeight: 0.95, letterSpacing: "-0.04em" };
 
+const Band = ({ id, tone, title, note, children }) => {
+  const isCream = tone === "cream";
   return (
-    <section className="border-t border-white/8" style={{ paddingTop: "clamp(1.5rem,3vh,2.25rem)" }}>
-      <div className="flex items-end justify-between" style={{ marginBottom: "clamp(1rem,2vh,1.4rem)", gap: "1rem" }}>
-        <div>
-          <p className="font-mono text-gold uppercase tracking-[0.2em]" style={{ fontSize: "clamp(0.5rem,0.8vw,0.62rem)", marginBottom: "0.25rem" }}>
-            {label}
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className={`band w-full ${isCream ? "bg-section-light text-ink" : "bg-section-dark text-white"}`}
+      style={{ padding: "clamp(2.25rem, 4vw, 3.5rem) 0" }}
+    >
+      <div style={{ padding: "0 var(--band-gutter)" }}>
+        <h2 id={`${id}-heading`} className="font-wordmark font-black uppercase" style={heading}>
+          {title}
+        </h2>
+        {note && (
+          <p className={`font-body ${isCream ? "text-ink-muted" : "text-white/70"}`} style={{ fontSize: "0.875rem", marginTop: "0.6rem" }}>
+            {note}
           </p>
-          <h2 className="font-display font-bold text-white" style={{ fontSize: "clamp(1rem,1.8vw,1.35rem)" }}>
-            {title}
-          </h2>
-        </div>
-        {!isLoading && items.length > 0 && (
-          <span className="font-mono text-muted uppercase tracking-[0.12em]" style={{ fontSize: "clamp(0.55rem,0.85vw,0.68rem)" }}>
-            {items.length} total
-          </span>
         )}
+        <div style={{ marginTop: "clamp(1.5rem, 2.5vw, 2rem)" }}>{children}</div>
       </div>
-
-      {isLoading ? (
-        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6" style={{ gap: "clamp(0.75rem,1.8vw,1.1rem)" }} aria-hidden>
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div key={index}>
-              <div className="aspect-[2/3] rounded-card skeleton" />
-              <div className="mt-2 h-3 w-4/5 rounded skeleton" />
-            </div>
-          ))}
-        </div>
-      ) : visibleItems.length > 0 ? (
-        <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6" style={{ gap: "clamp(0.75rem,1.8vw,1.1rem)" }}>
-          {visibleItems.map((item) => (
-            <li key={`${title}-${item.tmdb_id}`}>
-              <FilmCard
-                film={toFilmCardData(item)}
-                subtitle={formatSavedDate(item[dateKey])}
-                imageSize="w200"
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="rounded-card border border-white/8 bg-white/[0.02]" style={{ padding: "clamp(1rem,2.5vw,1.5rem)" }}>
-          <p className="font-body text-muted" style={{ fontSize: "clamp(0.7rem,1vw,0.85rem)" }}>
-            {emptyText}
-          </p>
-        </div>
-      )}
     </section>
   );
 };
 
-/* ── Main Page ─────────────────────────────────────────────────── */
-const Profile = () => {
-  const { user, isAuthenticated, signOut } = useSession();
-  const { watchlist, isLoading: watchlistLoading } = useWatchlist({ enabled: isAuthenticated });
-  const { history, isLoading: historyLoading } = useWatchHistory({ enabled: isAuthenticated, limit: 12 });
-  const navigate = useNavigate();
+const Empty = ({ children, tone }) => (
+  <p className={`font-body ${tone === "cream" ? "text-ink-muted" : "text-white/70"}`} style={{ fontSize: "0.95rem" }}>
+    {children}
+  </p>
+);
 
-  if (!isAuthenticated) {
+const Fact = ({ value, label, isRating }) => (
+  <div className="border-l border-white/15" style={{ paddingLeft: "1.1rem" }}>
+    <p className={`font-wordmark font-bold ${isRating ? "text-gold" : "text-white"}`} style={{ fontSize: "clamp(1.5rem, 2.4vw, 1.9rem)", letterSpacing: "-0.03em", lineHeight: 1.1 }}>
+      {value}
+    </p>
+    <p className="font-body text-white/65" style={{ fontSize: "0.8rem", marginTop: "0.3rem" }}>{label}</p>
+  </div>
+);
+
+/** Opening dates, then films already out, newest first. */
+const releaseNote = (film, today) => {
+  if (!film.release_date) return undefined;
+  if (film.release_date > today) return `Opens ${monthDay(film.release_date)}`;
+  const weeks = (Date.parse(today) - Date.parse(film.release_date)) / (7 * 864e5);
+  return weeks < 8 ? "In theaters" : undefined;
+};
+
+const Watchlist = ({ items }) => {
+  const ids = useMemo(() => items.map((item) => item.tmdb_id), [items]);
+  const { films, isLoading } = useFilmsById(ids);
+  const today = new Date().toISOString().slice(0, 10);
+  const sorted = useMemo(() => {
+    const upcoming = films.filter((film) => film.release_date > today).sort((a, b) => a.release_date.localeCompare(b.release_date));
+    const out = films.filter((film) => !(film.release_date > today)).sort((a, b) => (b.release_date ?? "").localeCompare(a.release_date ?? ""));
+    return [...upcoming, ...out];
+  }, [films, today]);
+
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-base flex items-center justify-center">
-        <SEO title="Profile" canonicalPath="/profile" noIndex />
-        <div className="text-center">
-          <p className="font-body text-muted" style={{ fontSize: "clamp(0.85rem, 1.5vw, 1.1rem)" }}>
-            You are not logged in.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            className="mt-6 font-body font-medium text-black bg-gold hover:bg-gold-lt rounded-card transition-colors duration-normal cursor-pointer"
-            style={{ padding: "0.65rem 2rem", fontSize: "clamp(0.7rem,1.1vw,0.85rem)" }}
-          >
-            Sign In
-          </button>
-        </div>
+      <div className="band-grid" style={{ padding: 0 }} aria-hidden>
+        {items.slice(0, 4).map((item) => (
+          <div key={item.tmdb_id} className="skeleton rounded-card" style={{ aspectRatio: "16 / 9" }} />
+        ))}
       </div>
     );
   }
 
-  // Supabase user metadata from OAuth providers or email signup
-  const avatarUrl = user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture ?? null;
-  const displayName = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? user?.email ?? "User";
-  const email = user?.email ?? "";
-  const provider = user?.app_metadata?.provider ?? "email";
-  const emailConfirmed = !!user?.email_confirmed_at;
-  const memberSince = user?.created_at
-    ? new Date(user.created_at).getFullYear()
-    : new Date().getFullYear();
+  return (
+    <div className="band-grid" style={{ padding: 0 }}>
+      {sorted.map((film) => (
+        <FilmStillCard key={film.id} film={film} detail={releaseNote(film, today)} />
+      ))}
+    </div>
+  );
+};
+
+const RatingChart = ({ reviews }) => {
+  const counts = useMemo(() => {
+    const tally = Array(10).fill(0);
+    for (const review of reviews) tally[review.rating - 1] += 1;
+    return tally;
+  }, [reviews]);
+  const most = Math.max(...counts);
+  const mode = counts.indexOf(most);
+
+  return (
+    <figure>
+      <div className="flex items-end" style={{ gap: "0.45rem", height: "9rem" }} aria-hidden>
+        {counts.map((count, index) => (
+          <span
+            key={STEPS[index]}
+            className="block rounded-sm"
+            style={{
+              width: "clamp(1.4rem, 2.6vw, 2.25rem)",
+              height: `${count ? Math.max(6, (count / most) * 100) : 2}%`,
+              background: "var(--color-gold-ink)",
+              opacity: index === mode ? 1 : count ? 0.45 : 0.15,
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex" style={{ gap: "0.45rem", marginTop: "0.45rem" }} aria-hidden>
+        {STEPS.map((step) => (
+          <span key={step} className="text-center font-body text-ink-muted" style={{ width: "clamp(1.4rem, 2.6vw, 2.25rem)", fontSize: "0.75rem" }}>
+            {step}
+          </span>
+        ))}
+      </div>
+      <figcaption className="font-body font-semibold text-ink" style={{ fontSize: "0.9rem", marginTop: "1rem" }}>
+        Mostly {starCount(mode + 1)} {mode === 1 ? "star" : "stars"}
+        <span className="sr-only">
+          {counts.map((count, index) => `${starCount(index + 1)} stars: ${count}`).join(", ")}
+        </span>
+      </figcaption>
+    </figure>
+  );
+};
+
+const RecentReviews = ({ reviews }) => {
+  const written = useMemo(() => reviews.filter((review) => review.body?.trim()).slice(0, 3), [reviews]);
+  const ids = useMemo(() => written.map((review) => review.tmdb_id), [written]);
+  const { films } = useFilmsById(ids);
+  const posters = useMemo(() => new Map(films.map((film) => [film.id, film.poster_path])), [films]);
+
+  if (!written.length) return <Empty tone="cream">Reviews you write on a film page appear here.</Empty>;
+
+  return (
+    <ul className="flex flex-col" style={{ gap: "1.5rem" }}>
+      {written.map((review) => (
+        <li key={review.tmdb_id}>
+          <Link to={`/film/${review.tmdb_id}`} className="group flex rounded-sm focus-ring" style={{ gap: "1rem" }}>
+            <span className="block flex-shrink-0 overflow-hidden rounded-sm bg-black/10" style={{ width: "4rem", aspectRatio: "2 / 3" }}>
+              {posters.get(review.tmdb_id) && (
+                <img src={posterUrl(posters.get(review.tmdb_id), "w154")} alt="" loading="lazy" className="h-full w-full object-cover" />
+              )}
+            </span>
+            <span className="min-w-0">
+              <span className="block font-body font-semibold text-ink group-hover:text-gold-ink" style={{ fontSize: "1rem" }}>
+                {review.title}
+              </span>
+              <span className="block font-body" style={{ fontSize: "0.8rem", marginTop: "0.2rem" }}>
+                <span className="text-gold-ink" aria-label={`${starCount(review.rating)} stars`}>{stars(review.rating)}</span>
+                <span className="text-ink-muted"> · {monthDay(review.updated_at)}</span>
+              </span>
+              <span className="block font-body text-ink/80 line-clamp-3" style={{ fontSize: "0.875rem", lineHeight: 1.55, marginTop: "0.45rem" }}>
+                {review.body}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/* ── Page ──────────────────────────────────────────────────────── */
+const Profile = () => {
+  const { user, isAuthenticated, signOut } = useSession();
+  const navigate = useNavigate();
+  const { watchlist, isLoading: watchlistLoading } = useWatchlist({ enabled: isAuthenticated });
+  const { history, isLoading: historyLoading } = useWatchHistory({ enabled: isAuthenticated, limit: HISTORY_LIMIT });
+  const { reviews } = useMyReviews(user?.id, { enabled: isAuthenticated });
+
+  const year = new Date().getFullYear();
+  const ratingOf = useMemo(() => new Map(reviews.map((review) => [review.tmdb_id, review.rating])), [reviews]);
+
+  const months = useMemo(() => {
+    const byMonth = MONTHS.map(() => []);
+    for (const item of history) {
+      const date = new Date(item.watched_at);
+      if (date.getFullYear() !== year) continue;
+      const rating = ratingOf.get(item.tmdb_id);
+      byMonth[date.getMonth()].push({
+        id: item.tmdb_id,
+        title: item.title,
+        poster_path: item.poster_path,
+        detail: [date.toLocaleDateString("en-US", { month: "short", day: "numeric" }), rating && stars(rating)].filter(Boolean).join(" · "),
+      });
+    }
+    return byMonth.map((films, index) => ({ key: index, label: `${MONTH_NAMES[index]} ${year}`, short: MONTHS[index], films }));
+  }, [history, ratingOf, year]);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-col bg-base text-white">
+        <SEO title="Profile" canonicalPath="/profile" noIndex />
+        <div className="flex flex-1 flex-col items-center justify-center text-center" style={{ gap: "1.25rem", padding: "8rem 1.5rem 4rem" }}>
+          <h1 className="font-wordmark font-black uppercase" style={heading}>Your films</h1>
+          <p className="font-body text-white/70" style={{ fontSize: "1rem", maxWidth: "26rem" }}>
+            Sign in to keep a watchlist, mark films as watched and rate them.
+          </p>
+          <Link to="/login" className="rounded-full bg-white font-body font-semibold text-black transition-colors duration-fast hover:bg-white/85 focus-ring" style={{ padding: "0.7rem 1.75rem", fontSize: "0.9rem" }}>
+            Sign in
+          </Link>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  const meta = user?.user_metadata ?? {};
+  const avatarUrl = meta.avatar_url ?? meta.picture ?? null;
+  const displayName = meta.full_name ?? meta.name ?? user?.email?.split("@")[0] ?? "You";
+  const memberSince = new Date(user?.created_at ?? Date.now()).getFullYear();
+  const watchedThisYear = months.reduce((sum, month) => sum + month.films.length, 0);
+  const average = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length / 2 : null;
+  const written = reviews.filter((review) => review.body?.trim()).length;
 
   const handleSignOut = async () => {
     await signOut();
@@ -117,164 +238,71 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen bg-base text-white flex flex-col">
+    <div className="min-h-screen bg-base text-white">
       <SEO title="Profile" canonicalPath="/profile" noIndex />
-      <BackButton fallbackRoute="/" />
 
-      {/* ── Hero backdrop ──────────────────────────────────────── */}
-      <div className="relative w-full overflow-hidden" style={{ height: "clamp(220px,35vh,320px)" }}>
-        {avatarUrl && (
-          <img
-            src={avatarUrl}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 w-full h-full object-cover scale-110"
-            style={{ filter: "blur(40px) saturate(0.6) brightness(0.35)" }}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-base via-base/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 to-transparent" />
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.05] mix-blend-overlay pointer-events-none"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")`,
-            backgroundRepeat: "repeat",
-            backgroundSize: "150px 150px",
-          }}
-        />
-      </div>
-
-      {/* ── Profile card ──────────────────────────────────────── */}
-      <div className="flex-1 center-container" style={{ marginTop: "clamp(-5rem,-10vh,-4rem)" }}>
-
-        <div className="flex flex-col sm:flex-row items-center sm:items-end" style={{ gap: "clamp(1rem,2.5vw,1.75rem)" }}>
-          {/* Avatar */}
-          <div className="relative flex-shrink-0" style={{ zIndex: 10 }}>
-            <div
-              className="rounded-full overflow-hidden ring-4 ring-base shadow-card-hover bg-white/10 flex items-center justify-center"
-              style={{ width: "clamp(5rem,12vw,8rem)", height: "clamp(5rem,12vw,8rem)" }}
-            >
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={displayName} className="w-full h-full object-cover" />
-              ) : (
-                <span className="font-display font-bold text-white" style={{ fontSize: "clamp(1.5rem,3vw,2.5rem)" }}>
-                  {displayName.charAt(0).toUpperCase()}
-                </span>
-              )}
-            </div>
-            <span
-              className="absolute bottom-1 right-1 rounded-full bg-green-400 ring-2 ring-base"
-              style={{ width: "clamp(0.6rem,1.2vw,0.85rem)", height: "clamp(0.6rem,1.2vw,0.85rem)" }}
-            />
-          </div>
-
-          {/* Name + meta */}
-          <div className="text-center sm:text-left pb-1" style={{ zIndex: 10 }}>
-            <p className="font-mono text-gold uppercase tracking-[0.2em]" style={{ fontSize: "clamp(0.5rem,0.8vw,0.65rem)", marginBottom: "0.3rem" }}>
-              Member since {memberSince}
-            </p>
-            <h1
-              className="font-display font-bold text-white leading-none tracking-tight"
-              style={{ fontSize: "clamp(1.6rem,4vw,3rem)" }}
-            >
+      <header className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(2rem, 3.5vw, 3rem)" }}>
+        <div className="flex flex-wrap items-center" style={{ gap: "1.25rem" }}>
+          <span className="flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black" style={{ width: "4.5rem", height: "4.5rem" }}>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="font-wordmark font-black" style={{ fontSize: "2rem" }} aria-hidden>
+                {displayName.charAt(0).toUpperCase()}
+              </span>
+            )}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate font-wordmark font-black" style={{ fontSize: "clamp(1.9rem, 3.6vw, 2.75rem)", letterSpacing: "-0.035em", lineHeight: 1.05 }}>
               {displayName}
             </h1>
-            <p className="font-body text-muted mt-1" style={{ fontSize: "clamp(0.65rem,1vw,0.8rem)" }}>
-              {email}
+            <p className="font-body text-white/65" style={{ fontSize: "0.875rem", marginTop: "0.25rem" }}>
+              Member since {memberSince}
             </p>
           </div>
-        </div>
-
-        <div className="border-t border-white/8" style={{ marginTop: "clamp(1.5rem,3vh,2.5rem)" }} />
-
-        <div className="grid" style={{ gap: "clamp(2rem,4vh,3rem)", marginTop: "clamp(1.5rem,3vh,2.5rem)" }}>
-          <SavedFilmsSection
-            title="Watchlist"
-            label="Saved"
-            items={watchlist}
-            isLoading={watchlistLoading}
-            dateKey="added_at"
-            emptyText="Saved films will appear here after you add them from a film page."
-          />
-          <SavedFilmsSection
-            title="Watched"
-            label="History"
-            items={history}
-            isLoading={historyLoading}
-            dateKey="watched_at"
-            emptyText="Films you mark as watched will appear here."
-          />
-        </div>
-
-        {/* ── Account section ─────────────────────────────────── */}
-        <div
-          className="rounded-card border border-white/8 bg-white/[0.02]"
-          style={{ marginTop: "clamp(1.5rem,3vh,2.5rem)", padding: "clamp(1.25rem,3vw,2rem)" }}
-        >
-          <h2
-            className="font-display font-bold text-white"
-            style={{ fontSize: "clamp(0.9rem,1.5vw,1.2rem)", marginBottom: "clamp(1rem,2vh,1.5rem)" }}
-          >
-            Account
-          </h2>
-
-          <div className="flex flex-col" style={{ gap: "clamp(0.5rem,1vh,0.75rem)" }}>
-            <div className="flex items-center justify-between py-3 border-b border-white/6">
-              <span className="font-body text-muted" style={{ fontSize: "clamp(0.65rem,1vw,0.8rem)" }}>
-                Signed in via
-              </span>
-              <span className="font-mono text-white/70 uppercase tracking-[0.1em]" style={{ fontSize: "clamp(0.6rem,0.9vw,0.75rem)" }}>
-                {provider}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3 border-b border-white/6">
-              <span className="font-body text-muted" style={{ fontSize: "clamp(0.65rem,1vw,0.8rem)" }}>
-                Email
-              </span>
-              <span className="font-body text-white/70" style={{ fontSize: "clamp(0.65rem,1vw,0.8rem)" }}>
-                {email}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="font-body text-muted" style={{ fontSize: "clamp(0.65rem,1vw,0.8rem)" }}>
-                Email verified
-              </span>
-              <span
-                className={`font-mono uppercase tracking-[0.1em] ${emailConfirmed ? "text-green-400" : "text-yellow-400"}`}
-                style={{ fontSize: "clamp(0.55rem,0.85vw,0.7rem)" }}
-              >
-                {emailConfirmed ? "Yes" : "Pending"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Action buttons ───────────────────────────────────── */}
-        <div
-          className="flex flex-col sm:flex-row"
-          style={{ gap: "clamp(0.75rem,1.5vw,1rem)", marginTop: "clamp(1.5rem,3vh,2.5rem)", marginBottom: "clamp(2rem,4vh,3rem)" }}
-        >
-          <button
-            type="button"
-            onClick={() => navigate("/")}
-            className="flex items-center justify-center gap-2 font-body font-medium text-white/80 hover:text-white bg-white/8 hover:bg-white/12 border border-white/10 hover:border-white/20 rounded-card transition-all duration-normal cursor-pointer flex-1"
-            style={{ padding: "0.75rem 1.5rem", fontSize: "clamp(0.7rem,1.1vw,0.85rem)" }}
-          >
-            <HomeIcon sx={{ fontSize: "1rem" }} />
-            Back to Home
-          </button>
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex items-center justify-center gap-2 font-body font-medium text-gold border border-gold/30 hover:bg-gold/10 hover:border-gold/60 rounded-card transition-all duration-normal cursor-pointer flex-1"
-            style={{ padding: "0.75rem 1.5rem", fontSize: "clamp(0.7rem,1.1vw,0.85rem)" }}
+            className="rounded-full border border-white/15 bg-white/5 font-body font-semibold text-white transition-colors duration-fast hover:bg-white/12 cursor-pointer focus-ring"
+            style={{ padding: "0.6rem 1.25rem", fontSize: "0.85rem" }}
           >
-            <LogoutIcon sx={{ fontSize: "1rem" }} />
-            Sign Out
+            Sign out
           </button>
         </div>
-      </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: "1.5rem 1rem", marginTop: "clamp(1.75rem, 3vw, 2.5rem)" }}>
+          <Fact value={historyLoading ? "–" : watchedThisYear} label={`films watched in ${year}`} />
+          <Fact value={average ? `${average.toFixed(1)} ★` : "–"} label="your average rating" isRating={Boolean(average)} />
+          <Fact value={written} label={written === 1 ? "review written" : "reviews written"} />
+          <Fact value={watchlistLoading ? "–" : watchlist.length} label="on your watchlist" />
+        </div>
+      </header>
+
+      <Band id="watched" tone="cream" title={`Your ${year} in film`} note="Films you marked as watched, by month. Choose a month to see them.">
+        {watchedThisYear ? (
+          <FilmTimeline periods={months} label={`Films watched in ${year}, by month`} tone="cream" axisLabel={(period) => period.short} />
+        ) : (
+          <Empty tone="cream">Mark a film as watched on its page and it lands here.</Empty>
+        )}
+      </Band>
+
+      <Band id="watchlist" tone="dark" title="Watchlist" note={watchlist.length ? "Opening soonest first" : undefined}>
+        {watchlist.length ? <Watchlist items={watchlist} /> : <Empty>Films you save from a film page appear here.</Empty>}
+      </Band>
+
+      <Band id="ratings" tone="cream" title="How you rate" note={reviews.length ? `${reviews.length} ${reviews.length === 1 ? "rating" : "ratings"}` : undefined}>
+        {reviews.length ? (
+          <div className="grid lg:grid-cols-2" style={{ gap: "clamp(2rem, 5vw, 4rem)" }}>
+            <RatingChart reviews={reviews} />
+            <div>
+              <h3 className="font-body font-semibold text-ink-muted" style={{ fontSize: "0.82rem", marginBottom: "1rem" }}>Recent reviews</h3>
+              <RecentReviews reviews={reviews} />
+            </div>
+          </div>
+        ) : (
+          <Empty tone="cream">Rate a film on its page to start your chart.</Empty>
+        )}
+      </Band>
 
       <Footer />
     </div>

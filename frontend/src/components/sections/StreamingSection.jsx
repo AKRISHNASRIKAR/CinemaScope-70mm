@@ -16,7 +16,7 @@ const StreamingSection = () => {
   if (!films.length) return null;
 
   return (
-    <section className="w-full bg-section-dark text-white" style={{ padding: "clamp(2rem, 5vw, 4.5rem) 0" }}>
+    <section id="streaming" className="w-full bg-section-dark text-white" style={{ padding: "clamp(2rem, 5vw, 4.5rem) 0" }}>
       <div className="center-container">
         <InTheatersCarousel
           films={films}

@@ -23,13 +23,14 @@ const Arrow = ({ label, onClick, disabled, isCream, children }) => (
 /**
  * FilmBand — a full-width band of films under one huge heading, in the home
  * page's cream or dark. A sideways row, or a grid with `layout="grid"`.
+ * `detailFor(film)` sets the line under each card; otherwise it shows roles.
  */
-const FilmBand = ({ title, films, tone, layout = "row", showRoles = true, isWatched }) => {
+const FilmBand = ({ id: idProp, title, films, tone, layout = "row", showRoles = true, detailFor, isWatched = () => false }) => {
   const rowRef = useRef(null);
   const reduceMotion = useReducedMotion();
   const [edges, setEdges] = useState({ start: true, end: true });
   const isCream = tone === "cream";
-  const id = `band-${title.toLowerCase().replace(/\W+/g, "-")}`;
+  const id = idProp ?? `band-${title.toLowerCase().replace(/\W+/g, "-")}`;
 
   const updateEdges = useCallback(() => {
     const row = rowRef.current;
@@ -96,7 +97,7 @@ const FilmBand = ({ title, films, tone, layout = "row", showRoles = true, isWatc
             key={film.id}
             film={film}
             tone={tone}
-            detail={showRoles ? film.roles?.slice(0, 2).join(", ") : undefined}
+            detail={detailFor ? detailFor(film) : showRoles ? film.roles?.slice(0, 2).join(", ") : undefined}
             watched={isWatched(film.id)}
           />
         ))}
