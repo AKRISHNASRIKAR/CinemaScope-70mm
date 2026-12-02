@@ -88,6 +88,18 @@ body {
   overflow-y: scroll;
 }
 
+/* The page stops at the hero and at the footer: no elastic bounce past
+   either end showing the bare background. The dark fill is a fallback for
+   browsers that still bounce. */
+html {
+  background-color: var(--color-base);
+  overscroll-behavior-y: none;
+}
+
+body {
+  overscroll-behavior-y: none;
+}
+
 /* Utility: hide scrollbars while preserving scroll */
 .scrollbar-hide {
   -ms-overflow-style: none;

@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import TitleLogo from "@/components/ui/TitleLogo";
 import { useFilmImages } from "@/hooks/useFilmImages";
 import { profileUrl } from "@/lib/utils/tmdbImage";
-import Pinned from "@/components/ui/Pinned";
 
 const BIO_PREVIEW = 260;
 
@@ -81,43 +80,41 @@ const PersonHero = ({ person, roleLabel, knownFor, seen }) => {
 
   return (
     <>
-      <Pinned>
-        <section className="person-hero text-white">
-          {person.profile_path && (
-            <img
-              src={profileUrl(person.profile_path, "h632")}
-              srcSet={`${profileUrl(person.profile_path, "h632")} 421w, ${profileUrl(person.profile_path, "original")} 1400w`}
-              sizes="(max-width: 47.99rem) 100vw, 30rem"
-              alt=""
-              {...{ fetchpriority: "high" }}
-              className="person-portrait"
-            />
-          )}
-          <div className="page-container" style={{ paddingTop: "5rem", paddingBottom: "clamp(1.25rem, 2.4vw, 2rem)" }}>
-            <div className="person-identity grid" style={{ gap: "clamp(0.75rem, 1.2vw, 1rem)" }}>
-              <h1 className="person-name font-wordmark font-black uppercase" style={{ "--longest-word": Math.max(longestWord, 6) }}>
-                {person.name}
-              </h1>
-              <ul className="flex flex-wrap font-body font-medium text-white" style={{ gap: "0.25rem 1.2rem", fontSize: "0.85rem", listStyle: "none" }}>
-                {facts.map((fact) => (
-                  <li key={fact}>{fact}</li>
-                ))}
-              </ul>
-              {person.biography && <Biography text={person.biography} />}
-              {seen && seen.total > 0 && (
-                <div style={{ maxWidth: "26rem" }}>
-                  <p className="font-body font-semibold" style={{ fontSize: "0.9rem", marginBottom: "0.45rem" }}>
-                    You’ve seen {seen.watched} of {seen.total} films
-                  </p>
-                  <div className="overflow-hidden rounded-full bg-white/10" style={{ height: "0.375rem" }} aria-hidden>
-                    <div className="h-full rounded-full bg-gold" style={{ width: `${(seen.watched / seen.total) * 100}%` }} />
-                  </div>
+      <section className="person-hero text-white">
+        {person.profile_path && (
+          <img
+            src={profileUrl(person.profile_path, "h632")}
+            srcSet={`${profileUrl(person.profile_path, "h632")} 421w, ${profileUrl(person.profile_path, "original")} 1400w`}
+            sizes="(max-width: 47.99rem) 100vw, 30rem"
+            alt=""
+            {...{ fetchpriority: "high" }}
+            className="person-portrait"
+          />
+        )}
+        <div className="page-container" style={{ paddingTop: "5rem", paddingBottom: "clamp(1.25rem, 2.4vw, 2rem)" }}>
+          <div className="person-identity grid" style={{ gap: "clamp(0.75rem, 1.2vw, 1rem)" }}>
+            <h1 className="person-name font-wordmark font-black uppercase" style={{ "--longest-word": Math.max(longestWord, 6) }}>
+              {person.name}
+            </h1>
+            <ul className="flex flex-wrap font-body font-medium text-white" style={{ gap: "0.25rem 1.2rem", fontSize: "0.85rem", listStyle: "none" }}>
+              {facts.map((fact) => (
+                <li key={fact}>{fact}</li>
+              ))}
+            </ul>
+            {person.biography && <Biography text={person.biography} />}
+            {seen && seen.total > 0 && (
+              <div style={{ maxWidth: "26rem" }}>
+                <p className="font-body font-semibold" style={{ fontSize: "0.9rem", marginBottom: "0.45rem" }}>
+                  You’ve seen {seen.watched} of {seen.total} films
+                </p>
+                <div className="overflow-hidden rounded-full bg-white/10" style={{ height: "0.375rem" }} aria-hidden>
+                  <div className="h-full rounded-full bg-gold" style={{ width: `${(seen.watched / seen.total) * 100}%` }} />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
-        </section>
-      </Pinned>
+        </div>
+      </section>
 
       {knownFor.length > 0 && (
         <section className="page-container" aria-label="Best known for" style={{ paddingBottom: "clamp(1.5rem, 2.6vw, 2.25rem)" }}>
