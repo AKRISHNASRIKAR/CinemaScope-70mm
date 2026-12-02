@@ -4,6 +4,7 @@ import useSWR from "swr";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 
 import Footer from "@/components/layout/Footer";
+import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
 import FilmBento from "@/components/sections/FilmBento";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
@@ -55,62 +56,32 @@ const GenreHero = ({ genreId, name }) => {
   const stills = (data?.results ?? []).filter((film) => film.backdrop_path).slice(0, 4);
 
   return (
-    <header className="relative isolate overflow-hidden bg-base" style={{ minHeight: "clamp(26rem, 62svh, 38rem)" }}>
-      <div className="absolute inset-0 -z-10 grid grid-cols-2 md:grid-cols-4" style={{ gap: "2px" }} aria-hidden>
-        {stills.map((film, index) => (
-          <img
-            key={film.id}
-            src={backdropUrl(film.backdrop_path, "w780")}
-            alt=""
-            className={`h-full w-full object-cover ${index > 1 ? "hidden md:block" : ""}`}
-            {...(index < 2 ? { fetchpriority: "high" } : { loading: "lazy" })}
-          />
-        ))}
-      </div>
-      <div
-        className="absolute inset-0 -z-10"
-        style={{ background: "linear-gradient(to bottom, rgba(9,9,9,0.6) 0%, rgba(9,9,9,0.1) 25%, rgba(9,9,9,0.55) 62%, var(--color-base) 100%)" }}
-        aria-hidden
-      />
-      <div
-        className="page-container flex flex-col items-center justify-end text-center"
-        style={{ minHeight: "inherit", paddingTop: "calc(var(--navbar-height, 4rem) + 2rem)", paddingBottom: "clamp(1.5rem, 3vw, 2.25rem)" }}
-      >
-        <h1 className="font-wordmark font-black uppercase text-white" style={{ fontSize: "clamp(3.25rem, 11vw, 10.5rem)", lineHeight: 0.85, letterSpacing: "-0.045em" }}>
-          {name}
-        </h1>
-        {GENRE_BLURBS[genreId] && (
-          <p className="font-body text-white/85" style={{ fontSize: "clamp(0.95rem, 1.3vw, 1.125rem)", marginTop: "clamp(0.9rem, 1.6vw, 1.25rem)" }}>
-            {GENRE_BLURBS[genreId]}
-          </p>
-        )}
-        <nav aria-label="Genres" className="w-full" style={{ marginTop: "clamp(1.25rem, 2.2vw, 1.75rem)" }}>
-          <ul className="flex overflow-x-auto scrollbar-hide md:flex-wrap md:justify-center" style={{ gap: "0.5rem", paddingBottom: "0.25rem" }}>
-            {GENRES.map((genre) => {
-              const isActive = genre.id === genreId;
-              return (
-                <li key={genre.id} className="flex-shrink-0">
-                  <Link
-                    to={`/genre/${genre.id}`}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`block rounded-full font-body transition-colors duration-fast focus-ring ${
-                      isActive ? "bg-white font-semibold text-black" : "bg-white/[0.08] font-medium text-white/85 hover:bg-white/15 hover:text-white"
-                    }`}
-                    style={{ padding: "0.4rem 0.9rem", fontSize: "0.82rem", backdropFilter: "blur(12px)" }}
-                  >
-                    {genre.name}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </div>
-    </header>
+    <CollageHero images={stills.map((film) => backdropUrl(film.backdrop_path, "w780"))} title={name} note={GENRE_BLURBS[genreId]}>
+      <nav aria-label="Genres" className="w-full" style={{ marginTop: "clamp(1.25rem, 2.2vw, 1.75rem)" }}>
+        <ul className="flex overflow-x-auto scrollbar-hide md:flex-wrap md:justify-center" style={{ gap: "0.5rem", paddingBottom: "0.25rem" }}>
+          {GENRES.map((genre) => {
+            const isActive = genre.id === genreId;
+            return (
+              <li key={genre.id} className="flex-shrink-0">
+                <Link
+                  to={`/genre/${genre.id}`}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`block rounded-full font-body transition-colors duration-fast focus-ring ${
+                    isActive ? "bg-white font-semibold text-black" : "bg-white/[0.08] font-medium text-white/85 hover:bg-white/15 hover:text-white"
+                  }`}
+                  style={{ padding: "0.4rem 0.9rem", fontSize: "0.82rem", backdropFilter: "blur(12px)" }}
+                >
+                  {genre.name}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </CollageHero>
   );
 };
 
-const HeroSkeleton = () => <div className="bg-base" style={{ minHeight: "clamp(26rem, 62svh, 38rem)" }} aria-hidden />;
 
 /* ── In theaters now (cream): five films, five more on request, then the full list ── */
 const BENTO_COUNT = 5;
@@ -319,7 +290,7 @@ const GenrePage = () => {
       <BackButton fallbackRoute="/" />
 
       <ErrorBoundary>
-        <Suspense fallback={<HeroSkeleton />}>
+        <Suspense fallback={<CollageHeroSkeleton />}>
           <GenreHero key={genreId} genreId={genreId} name={name} />
         </Suspense>
       </ErrorBoundary>

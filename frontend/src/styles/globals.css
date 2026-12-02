@@ -1108,3 +1108,31 @@ section[id] {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   padding-bottom: 0.25rem;
 }
+
+/* ── Collage hero: genre page and the "View all" pages ─────────── */
+.collage-hero {
+  min-height: clamp(24rem, 58svh, 36rem);
+}
+
+.collage-hero-shade {
+  background: linear-gradient(to bottom, rgba(9, 9, 9, 0.6) 0%, rgba(9, 9, 9, 0.1) 25%, rgba(9, 9, 9, 0.55) 62%, var(--color-base) 100%);
+}
+
+.collage-hero-body {
+  min-height: inherit;
+  padding-top: calc(var(--navbar-height, 4rem) + 2rem);
+  padding-bottom: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.collage-hero-title {
+  font-size: clamp(2.75rem, 9vw, 8.5rem);
+  line-height: 0.88;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.collage-hero-note {
+  font-size: clamp(0.95rem, 1.3vw, 1.125rem);
+  margin-top: clamp(0.9rem, 1.6vw, 1.25rem);
+  max-width: 40rem;
+}

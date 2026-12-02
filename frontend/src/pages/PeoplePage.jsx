@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
 
 import Footer from "@/components/layout/Footer";
+import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
 import SEO from "@/components/seo/SEO";
 import BackButton from "@/components/ui/BackButton";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
@@ -39,6 +40,12 @@ const People = ({ page, onPage }) => {
   );
 };
 
+const PeopleHero = () => {
+  const { data } = useSWR("/person/popular?page=1", fetcher, { suspense: true });
+  const photos = (data?.results ?? []).filter((person) => person.profile_path).slice(0, 4).map((person) => profileUrl(person.profile_path, "h632"));
+  return <CollageHero images={photos} portrait title="People in focus" note="The people most looked up this week." />;
+};
+
 /** The people most looked up on TMDB this week, a page at a time. */
 const PeoplePage = () => {
   const [params, setParams] = useSearchParams();
@@ -52,9 +59,12 @@ const PeoplePage = () => {
     <div className="min-h-screen bg-base text-white">
       <SEO title="People in focus" description="The people most looked up on CinemaScope this week." canonicalPath="/people" />
       <BackButton fallbackRoute="/" />
-      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
-        <h1 className="font-wordmark font-black uppercase" style={{ fontSize: "clamp(2.4rem, 6vw, 5rem)", lineHeight: 0.9, letterSpacing: "-0.045em" }}>People in focus</h1>
-        <p className="font-body text-white/75" style={{ fontSize: "1rem", marginTop: "0.8rem", marginBottom: "clamp(1.5rem, 2.5vw, 2rem)" }}>The people most looked up this week.</p>
+      <ErrorBoundary>
+        <Suspense fallback={<CollageHeroSkeleton />}>
+          <PeopleHero />
+        </Suspense>
+      </ErrorBoundary>
+      <div className="page-container" style={{ paddingTop: "clamp(1.5rem, 3vw, 2.5rem)", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
         <ErrorBoundary>
           <Suspense fallback={<PosterRowSkeleton count={8} width="clamp(9.5rem, 14vw, 12.5rem)" />}>
             <People page={page} onPage={goTo} />

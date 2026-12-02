@@ -24,7 +24,7 @@ const StreamingServicePage = () => {
       seo={{ title: `New on ${name}`, path: `/streaming/${providerId}?region=${region}` }}
       before={
         service?.logo_path && (
-          <img src={tmdbImage("w154", service.logo_path)} alt="" className="rounded-xl" style={{ width: "3.5rem", height: "3.5rem", marginBottom: "1.25rem" }} />
+          <img src={tmdbImage("w154", service.logo_path)} alt="" className="rounded-xl" style={{ width: "3.5rem", height: "3.5rem", marginBottom: "1rem", boxShadow: "0 12px 30px rgba(0,0,0,0.5)" }} />
         )
       }
       endpoint={(page) =>

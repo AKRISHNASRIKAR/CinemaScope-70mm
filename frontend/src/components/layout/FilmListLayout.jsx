@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import useSWR from "swr";
 
 import Footer from "@/components/layout/Footer";
+import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
 import BackButton from "@/components/ui/BackButton";
@@ -12,6 +13,7 @@ import { StillGridSkeleton } from "@/components/ui/Skeletons";
 import { useSession } from "@/hooks/useSession";
 import { useWatchHistory } from "@/hooks/useWatchHistory";
 import { fetcher } from "@/lib/api/fetcher";
+import { backdropUrl } from "@/lib/utils/tmdbImage";
 
 const Films = ({ endpoint, page, onPage, detailFor, empty }) => {
   const { data } = useSWR(endpoint(page), fetcher, { suspense: true });
@@ -36,11 +38,22 @@ const Films = ({ endpoint, page, onPage, detailFor, empty }) => {
   );
 };
 
+/* The header: four stills from the list's first page (the same request as page one). */
+const ListHero = ({ endpoint, title, note, eyebrow, children }) => {
+  const { data } = useSWR(endpoint(1), fetcher, { suspense: true });
+  const images = (data?.results ?? []).filter((film) => film.backdrop_path).slice(0, 4).map((film) => backdropUrl(film.backdrop_path, "w780"));
+  return (
+    <CollageHero images={images} title={title} note={note} eyebrow={eyebrow}>
+      {children}
+    </CollageHero>
+  );
+};
+
 /**
  * FilmListLayout — a titled page of films, a page of TMDB results at a time,
  * with the page number in the URL (?page=). Used by the "View all" pages.
  */
-const FilmListLayout = ({ title, note, seo, endpoint, detailFor, before, empty = "Nothing to show here yet." }) => {
+const FilmListLayout = ({ title, note, seo, endpoint, detailFor, before, heroExtra, empty = "Nothing to show here yet." }) => {
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get("page")) || 1);
 
@@ -56,16 +69,14 @@ const FilmListLayout = ({ title, note, seo, endpoint, detailFor, before, empty =
     <div className="min-h-screen bg-base text-white">
       <SEO title={seo?.title ?? title} description={seo?.description ?? note} canonicalPath={seo?.path} />
       <BackButton fallbackRoute="/" />
-      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
-        {before}
-        <h1 className="font-wordmark font-black uppercase" style={{ fontSize: "clamp(2.4rem, 6vw, 5rem)", lineHeight: 0.9, letterSpacing: "-0.045em" }}>
-          {title}
-        </h1>
-        {note && (
-          <p className="font-body text-white/75" style={{ fontSize: "1rem", marginTop: "0.8rem", marginBottom: "clamp(1.5rem, 2.5vw, 2rem)" }}>
-            {note}
-          </p>
-        )}
+      <ErrorBoundary>
+        <Suspense fallback={<CollageHeroSkeleton />}>
+          <ListHero endpoint={endpoint} title={title} note={note} eyebrow={before}>
+            {heroExtra}
+          </ListHero>
+        </Suspense>
+      </ErrorBoundary>
+      <div className="page-container" style={{ paddingTop: "clamp(1.5rem, 3vw, 2.5rem)", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
         <ErrorBoundary>
           <Suspense fallback={<StillGridSkeleton count={20} />}>
             <Films endpoint={endpoint} page={page} onPage={goTo} detailFor={detailFor} empty={empty} />
