@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import BackButton from "@/components/ui/BackButton";
 import SEO from "@/components/seo/SEO";
 import { useSession } from "@/hooks/useSession";
 
@@ -47,7 +46,6 @@ const LoginPage = () => {
   return (
     <div className="min-h-screen bg-base flex items-center justify-center relative overflow-hidden">
       <SEO title="Sign In" canonicalPath="/login" noIndex />
-      <BackButton fallbackRoute="/" floating />
 
       {/* Animated grid background */}
       <div

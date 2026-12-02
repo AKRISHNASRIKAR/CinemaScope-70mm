@@ -3,8 +3,8 @@ import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 /**
  * BackButton — "← Back" in the navbar's frosted glass. It sits beside the
- * logo in the navbar on every page but home; pages without a navbar (sign
- * in) pass `floating` to pin it to the top left instead.
+ * logo in the navbar on every page but home; a page without the navbar can
+ * pass `floating` to pin it to the top left instead.
  */
 const BackButton = ({ fallbackRoute = "/", floating = false, className = "" }) => {
   const { goBack } = useBackNavigation(fallbackRoute);

@@ -34,6 +34,11 @@ const HEADER_ROUTE_PATTERNS = [
   "/genre/:id",
   "/compare",
   "/profile",
+  "/in-theaters",
+  "/coming-soon",
+  "/trending",
+  "/people",
+  "/streaming/:providerId",
 ];
 
 const shouldShowHeader = (pathname) =>
