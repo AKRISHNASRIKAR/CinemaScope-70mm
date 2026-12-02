@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import CompareArrowsRoundedIcon from "@mui/icons-material/CompareArrowsRounded";
-import HomeRoundedIcon from "@mui/icons-material/HomeRounded";
-import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
+import { CloseRoundedIcon, CompareArrowsRoundedIcon, HomeRoundedIcon, PersonOutlineRoundedIcon, SearchRoundedIcon } from "@/components/ui/icons";
 import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
 import SearchSuggestions from "@/components/layout/SearchSuggestions";
 import BackButton from "@/components/ui/BackButton";
@@ -175,7 +171,7 @@ const Header = () => {
         <div className={`pointer-events-auto relative flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
           {searchOpen ? (
             <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
-              <SearchRoundedIcon className="text-white/70" sx={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
+              <SearchRoundedIcon className="text-white/70" style={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
               <input
                 ref={inputRef}
                 type="search"
@@ -193,7 +189,7 @@ const Header = () => {
                 style={{ fontSize: "0.92rem", padding: "0.5rem 0.4rem" }}
               />
               <IconButton label="Close search" onClick={closeSearch}>
-                <CloseRoundedIcon sx={{ fontSize: "1.2rem" }} />
+                <CloseRoundedIcon style={{ fontSize: "1.2rem" }} />
               </IconButton>
               {showSuggestions && (
                 <SearchSuggestions
@@ -222,14 +218,14 @@ const Header = () => {
                     }`}
                     style={{ height: "2.35rem", padding: "0 var(--nav-item-pad, 0.95rem)", gap: "0.4rem", fontSize: "0.88rem" }}
                   >
-                    <Icon sx={{ fontSize: "1.15rem" }} />
+                    <Icon style={{ fontSize: "1.15rem" }} />
                     <span className="hidden sm:inline">{label}</span>
                   </Link>
                 );
               })}
               <span aria-hidden className="bg-white/15" style={{ width: "1px", height: "1.25rem", margin: "0 0.3rem" }} />
               <IconButton label="Search" onClick={() => setSearchOpen(true)}>
-                <SearchRoundedIcon sx={{ fontSize: "1.3rem" }} />
+                <SearchRoundedIcon style={{ fontSize: "1.3rem" }} />
               </IconButton>
               <Link
                 to={isAuthenticated ? "/profile" : "/login"}
@@ -245,7 +241,7 @@ const Header = () => {
                     style={{ width: "1.75rem", height: "1.75rem" }}
                   />
                 ) : (
-                  <PersonOutlineRoundedIcon sx={{ fontSize: "1.3rem" }} />
+                  <PersonOutlineRoundedIcon style={{ fontSize: "1.3rem" }} />
                 )}
               </Link>
             </>

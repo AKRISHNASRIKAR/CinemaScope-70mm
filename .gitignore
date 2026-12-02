@@ -37,3 +37,7 @@ docker/data/
 # Cloudflare local secrets
 .dev.vars
 .wrangler
+
+# Supabase CLI state (project link, versions) — machine-local
+supabase/.temp
+supabase/.branches

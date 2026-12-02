@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import useSWR from "swr";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { PlayArrowRoundedIcon, StarRoundedIcon } from "@/components/ui/icons";
 
 import BillingBlock from "@/components/ui/BillingBlock";
 import FittedArt from "@/components/ui/FittedArt";
@@ -50,7 +49,7 @@ const TrailerButton = ({ filmId }) => {
         className="inline-flex items-center justify-center rounded-full bg-gold font-body font-semibold text-black transition-colors duration-normal hover:bg-gold-lt cursor-pointer focus-ring disabled:cursor-wait"
         style={{ gap: "0.45rem", minHeight: "2.6rem", padding: "0.55rem 1.2rem 0.55rem 0.95rem", fontSize: "0.92rem" }}
       >
-        <PlayArrowRoundedIcon sx={{ fontSize: "1.3rem" }} />
+        <PlayArrowRoundedIcon style={{ fontSize: "1.3rem" }} />
         Watch trailer
       </button>
       {open && trailer && <VideoDialog video={trailer} onClose={() => setOpen(false)} />}
@@ -99,7 +98,7 @@ const FilmHero = ({ film, certification }) => {
         >
           {film.vote_count > 0 && film.vote_average > 0 && (
             <span className="inline-flex items-center font-semibold text-gold" style={{ gap: "0.2rem" }}>
-              <StarRoundedIcon sx={{ fontSize: "1.15rem" }} />
+              <StarRoundedIcon style={{ fontSize: "1.15rem" }} />
               <span className="sr-only">TMDB rating </span>
               {film.vote_average.toFixed(1)}
             </span>

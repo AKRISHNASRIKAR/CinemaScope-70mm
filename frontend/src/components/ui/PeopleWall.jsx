@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import { PersonOutlineIcon } from "@/components/ui/icons";
 import { profileUrl } from '@/lib/utils/tmdbImage';
 
 /* At most this many people share the full width; more scroll. */
@@ -41,7 +41,7 @@ const PeopleWall = ({ people, label }) => (
                 className="absolute inset-0 flex items-center justify-center text-white/20"
                 aria-hidden
               >
-                <PersonOutlineIcon sx={{ fontSize: '4rem' }} />
+                <PersonOutlineIcon style={{ fontSize: '4rem' }} />
               </span>
             )}
             <span

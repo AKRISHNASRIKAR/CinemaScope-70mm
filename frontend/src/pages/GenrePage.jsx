@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import useSWR from "swr";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { StarRoundedIcon } from "@/components/ui/icons";
 
 import Footer from "@/components/layout/Footer";
 import CollageHero, { CollageHeroSkeleton } from "@/components/sections/CollageHero";
@@ -168,7 +168,7 @@ const HighestRated = ({ genreId }) => {
                   </span>
                 </span>
                 <span className="inline-flex flex-shrink-0 items-center font-body font-semibold text-gold" style={{ fontSize: "0.95rem", gap: "0.15rem" }}>
-                  <StarRoundedIcon sx={{ fontSize: "1.1rem" }} />
+                  <StarRoundedIcon style={{ fontSize: "1.1rem" }} />
                   {film.vote_average.toFixed(1)}
                 </span>
               </Link>

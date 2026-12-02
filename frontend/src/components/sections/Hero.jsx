@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { GENRE_MAP } from "@/lib/constants";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { backdropUrl, posterUrl } from "@/lib/utils/tmdbImage";
@@ -10,9 +8,6 @@ import { backdropUrl, posterUrl } from "@/lib/utils/tmdbImage";
 const DISPLAY_MS = 5600;
 const PAUSE_MS = 9000;
 const IMG_FADE_MS = 1100;
-const CONTENT_OUT_MS = 240;
-const CONTENT_IN_MS = 520;
-const HERO_EASE = [0.16, 1, 0.3, 1];
 const PORTRAIT_ART_MEDIA = "(max-width: 700px), (orientation: portrait) and (max-width: 1024px)";
 
 const getGenres = (film) => {
@@ -45,28 +40,6 @@ const preloadArt = (art) =>
     art?.mobileSrc !== art?.desktopSrc ? preloadImage(art?.mobileSrc) : Promise.resolve(),
   ]);
 
-const contentVariants = {
-  hidden: { opacity: 0, y: 18, filter: "blur(6px)" },
-  visible: (delay = 0) => ({
-    opacity: 1,
-    y: 0,
-    filter: "blur(0px)",
-    transition: { duration: CONTENT_IN_MS / 1000, ease: HERO_EASE, delay },
-  }),
-  exit: {
-    opacity: 0,
-    y: -10,
-    filter: "blur(4px)",
-    transition: { duration: CONTENT_OUT_MS / 1000, ease: "easeIn" },
-  },
-};
-
-const staticVariants = {
-  hidden: { opacity: 1, y: 0, filter: "blur(0px)" },
-  visible: { opacity: 1, y: 0, transition: { duration: 0 } },
-  exit: { opacity: 1, y: 0, transition: { duration: 0 } },
-};
-
 const Hero = ({ film, relatedFilms = [] }) => {
   const allFilms = useMemo(
     () => (film ? [film, ...relatedFilms.slice(0, 6)].filter(Boolean) : []),
@@ -75,7 +48,6 @@ const Hero = ({ film, relatedFilms = [] }) => {
   const total = allFilms.length;
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
-  const variants = shouldReduceMotion ? staticVariants : contentVariants;
   const initialArt = useMemo(() => artOf(allFilms[0]), [allFilms]);
   const filmSequenceKey = allFilms.map((item) => item?.id).join(":");
 
@@ -283,7 +255,7 @@ const Hero = ({ film, relatedFilms = [] }) => {
             "
             style={{ width: "clamp(2.5rem,4vw,3.5rem)", height: "clamp(2.5rem,4vw,3.5rem)", zIndex: 20 }}
           >
-            <ChevronLeftIcon sx={{ fontSize: "clamp(1.2rem,2vw,1.8rem)" }} />
+            <ChevronLeftIcon style={{ fontSize: "clamp(1.2rem,2vw,1.8rem)" }} />
           </button>
 
           <button
@@ -301,7 +273,7 @@ const Hero = ({ film, relatedFilms = [] }) => {
             "
             style={{ width: "clamp(2.5rem,4vw,3.5rem)", height: "clamp(2.5rem,4vw,3.5rem)", zIndex: 20 }}
           >
-            <ChevronRightIcon sx={{ fontSize: "clamp(1.2rem,2vw,1.8rem)" }} />
+            <ChevronRightIcon style={{ fontSize: "clamp(1.2rem,2vw,1.8rem)" }} />
           </button>
         </>
       )}
@@ -313,32 +285,22 @@ const Hero = ({ film, relatedFilms = [] }) => {
           padding: "0 clamp(1.35rem, 5vw, 4rem)",
         }}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
+          <div
             key={contentKey}
             className="pointer-events-auto"
             style={{ maxWidth: "min(84vw, 920px)", willChange: "opacity, transform" }}
           >
-            <motion.p
-              variants={variants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              custom={0}
-              className="inline-flex items-center border border-white/55 px-2 py-0.5 font-mono uppercase text-white/80"
-              style={{ fontSize: "clamp(0.58rem, 0.9vw, 0.72rem)", letterSpacing: "0.06em", lineHeight: 1.2 }}
+            <p
+              className="hero-rise inline-flex items-center border border-white/55 px-2 py-0.5 font-mono uppercase text-white/80"
+              style={{ "--rise-delay": "0ms", fontSize: "clamp(0.58rem, 0.9vw, 0.72rem)", letterSpacing: "0.06em", lineHeight: 1.2 }}
             >
               {label}
-            </motion.p>
+            </p>
 
-            <motion.h1
-              variants={variants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              custom={0.07}
-              className="font-wordmark font-black uppercase text-white"
+            <h1
+              className="hero-rise font-wordmark font-black uppercase text-white"
               style={{
+                "--rise-delay": "70ms",
                 fontSize: "clamp(2.6rem, 8.4vw, 7.4rem)",
                 lineHeight: 0.84,
                 letterSpacing: "-0.065em",
@@ -355,16 +317,12 @@ const Hero = ({ film, relatedFilms = [] }) => {
               >
                 {title}
               </Link>
-            </motion.h1>
+            </h1>
 
-            <motion.div
-              variants={variants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              custom={0.16}
-              className="flex w-fit flex-wrap items-center rounded-full border border-white/15 bg-black/35 font-mono uppercase text-white/95"
+            <div
+              className="hero-rise flex w-fit flex-wrap items-center rounded-full border border-white/15 bg-black/35 font-mono uppercase text-white/95"
               style={{
+                "--rise-delay": "160ms",
                 gap: "clamp(0.45rem, 0.8vw, 0.7rem)",
                 marginTop: "clamp(0.75rem, 1.4vh, 1.1rem)",
                 padding: "0.36rem 0.65rem",
@@ -385,9 +343,8 @@ const Hero = ({ film, relatedFilms = [] }) => {
               {genres.slice(1, 3).map((genre) => (
                 <span key={genre} className="text-white/70">{genre}</span>
               ))}
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
+            </div>
+          </div>
       </div>
 
       {total > 1 && (

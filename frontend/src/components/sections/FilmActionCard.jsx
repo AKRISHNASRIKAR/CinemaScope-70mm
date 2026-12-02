@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import BookmarkAddOutlinedIcon from "@mui/icons-material/BookmarkAddOutlined";
-import BookmarkAddedIcon from "@mui/icons-material/BookmarkAdded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import { BookmarkAddOutlinedIcon, BookmarkAddedIcon, StarRoundedIcon, VisibilityIcon, VisibilityOutlinedIcon } from "@/components/ui/icons";
 
 import StarRating from "@/components/ui/StarRating";
 import { ShareCardButton } from "@/features/share-card";
@@ -36,7 +32,7 @@ const ActionToggle = ({ active, onClick, disabled, icon: Icon, activeIcon: Activ
       }`}
       style={{ gap: "0.45rem", padding: CELL_PADDING, fontSize: "0.85rem", outlineOffset: "-3px" }}
     >
-      <Glyph sx={{ fontSize: "1.35rem" }} />
+      <Glyph style={{ fontSize: "1.35rem" }} />
       {label}
     </button>
   );
@@ -45,7 +41,7 @@ const ActionToggle = ({ active, onClick, disabled, icon: Icon, activeIcon: Activ
 const Score = ({ value, label }) => (
   <div className="flex flex-1 flex-col items-center font-body" style={{ padding: CELL_PADDING, gap: "0.1rem" }}>
     <span className="inline-flex items-center font-wordmark font-bold text-white" style={{ gap: "0.25rem", fontSize: "1.1rem", lineHeight: 1.2 }}>
-      <StarRoundedIcon className="text-gold" sx={{ fontSize: "1.05rem" }} />
+      <StarRoundedIcon className="text-gold" style={{ fontSize: "1.05rem" }} />
       {value}
     </span>
     <span className="text-white/75" style={{ fontSize: "0.78rem", textAlign: "center" }}>{label}</span>

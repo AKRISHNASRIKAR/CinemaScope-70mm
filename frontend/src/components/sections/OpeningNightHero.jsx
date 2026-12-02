@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import useSWR from "swr";
 
 import BillingBlock from "@/components/ui/BillingBlock";
@@ -12,8 +11,6 @@ import { fetcher } from "@/lib/api/fetcher";
 import { billingLines } from "@/lib/utils/filmArt";
 import { backdropUrl } from "@/lib/utils/tmdbImage";
 import { monthDay } from "@/lib/utils/formatDate";
-
-const EASE = [0.16, 1, 0.3, 1];
 
 /* How long each film stays before the next comes round. */
 const ROTATE_MS = 3000;
@@ -28,19 +25,18 @@ const preload = (src) =>
     img.src = src;
   });
 
-const Artwork = ({ film, still, reduceMotion }) => {
+/* One layer of hero art. A new layer fades in over the one before it (see
+   .hero-art-in); once it is opaque the old layer is dropped. */
+const Artwork = ({ film, still, entering, onShown }) => {
   const { poster, isLoading } = useFilmImages(film);
 
   return (
-    <motion.div
-      className="absolute inset-0"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.9, ease: EASE }}
+    <div
+      className={entering ? "hero-art-in absolute inset-0" : "absolute inset-0"}
+      onAnimationEnd={(event) => event.target === event.currentTarget && onShown?.()}
     >
       <FittedArt still={still} poster={poster} posterPending={isLoading} fill />
-    </motion.div>
+    </div>
   );
 };
 
@@ -136,6 +132,13 @@ const ActiveFilm = ({ film }) => {
 const OpeningNightHero = ({ films, pending = false }) => {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(films[0]);
+
+  /* The art on screen: the current film's, plus the one it is fading in over. */
+  const artKey = active ? `${active.id}${active.still}` : "";
+  const [layers, setLayers] = useState(() => (active ? [{ key: artKey, film: active, still: active.still }] : []));
+  if (active && layers.at(-1)?.key !== artKey) {
+    setLayers((current) => [...current.slice(-1), { key: artKey, film: active, still: active.still }]);
+  }
   const requestedId = useRef(active?.id);
   const rowRef = useRef(null);
 
@@ -200,8 +203,6 @@ const OpeningNightHero = ({ films, pending = false }) => {
 
   if (!active) return null;
 
-  const still = active.still;
-
   return (
     <section
       className="opening-hero art-frame relative isolate flex w-full flex-col overflow-hidden bg-base text-white"
@@ -213,9 +214,15 @@ const OpeningNightHero = ({ films, pending = false }) => {
       onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setFocused(false)}
     >
       <div className="absolute inset-0 -z-10" aria-hidden>
-        <AnimatePresence initial={false}>
-          <Artwork key={`${active.id}${still}`} film={active} still={still} reduceMotion={reduceMotion} />
-        </AnimatePresence>
+        {layers.map((layer, index) => (
+          <Artwork
+            key={layer.key}
+            film={layer.film}
+            still={layer.still}
+            entering={index > 0}
+            onShown={index > 0 ? () => setLayers((current) => current.slice(-1)) : undefined}
+          />
+        ))}
       </div>
 
       {/* Readability: navbar, credits, and wherever the title sits */}
@@ -238,15 +245,9 @@ const OpeningNightHero = ({ films, pending = false }) => {
         className="center-container flex flex-1 flex-col items-center justify-end"
         style={{ paddingTop: "clamp(9rem, 26svh, 20rem)", paddingBottom: "clamp(1.25rem, 3vh, 2.25rem)", gap: "clamp(1.1rem, 2.8vh, 2rem)" }}
       >
-        <motion.div
-          key={active.id}
-          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease: EASE }}
-          className="w-full"
-        >
+        <div key={active.id} className="hero-rise w-full" style={{ "--rise-y": "12px", "--rise-blur": "0px" }}>
           <ActiveFilm film={active} />
-        </motion.div>
+        </div>
 
         {pending && <div aria-hidden style={{ height: "calc(clamp(2.8rem, 4.4vw, 4rem) + 3.6rem)" }} />}
         {!pending && byDate.length > 1 && (

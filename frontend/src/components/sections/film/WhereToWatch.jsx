@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import { KeyboardArrowDownIcon } from "@/components/ui/icons";
 
 import { fetcher } from "@/lib/api/fetcher";
 import { REGION_KEY, nameOf, preferredRegion } from "@/lib/utils/region";
@@ -75,7 +75,7 @@ const WhereToWatch = ({ filmId }) => {
           <KeyboardArrowDownIcon
             aria-hidden
             className="pointer-events-none absolute right-0 text-white/75"
-            sx={{ fontSize: "1.2rem" }}
+            style={{ fontSize: "1.2rem" }}
           />
         </span>
       </div>

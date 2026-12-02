@@ -1,5 +1,4 @@
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 /** Back and forward buttons for a useRowScroll row. Hidden on phones, where rows are swiped. */
 const RowArrows = ({ row, label, tone = "dark" }) => {
@@ -11,10 +10,10 @@ const RowArrows = ({ row, label, tone = "dark" }) => {
   return (
     <span className="hidden sm:flex" style={{ gap: "0.5rem" }}>
       <button type="button" className={style} style={{ width: "2.25rem", height: "2.25rem" }} onClick={() => row.scroll(-1)} disabled={row.edges.start} aria-label={`Scroll ${label} back`}>
-        <ChevronLeftIcon sx={{ fontSize: "1.35rem" }} />
+        <ChevronLeftIcon style={{ fontSize: "1.35rem" }} />
       </button>
       <button type="button" className={style} style={{ width: "2.25rem", height: "2.25rem" }} onClick={() => row.scroll(1)} disabled={row.edges.end} aria-label={`Scroll ${label} forward`}>
-        <ChevronRightIcon sx={{ fontSize: "1.35rem" }} />
+        <ChevronRightIcon style={{ fontSize: "1.35rem" }} />
       </button>
     </span>
   );

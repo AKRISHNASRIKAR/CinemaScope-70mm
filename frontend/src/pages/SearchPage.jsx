@@ -1,9 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { CloseRoundedIcon, SearchRoundedIcon, StarRoundedIcon } from "@/components/ui/icons";
 
 import Footer from "@/components/layout/Footer";
 import FilmStillCard from "@/components/sections/FilmStillCard";
@@ -76,7 +74,7 @@ const FilmTopResult = ({ film }) => {
         <p className="font-body text-white/90" style={{ fontSize: "0.9rem", marginTop: "1rem" }}>{meta.join("  ·  ")}</p>
         {film.vote_count > 0 && (
           <p className="inline-flex items-center font-body font-semibold text-gold" style={{ gap: "0.15rem", fontSize: "0.95rem", marginTop: "0.4rem" }}>
-            <StarRoundedIcon sx={{ fontSize: "1.1rem" }} />
+            <StarRoundedIcon style={{ fontSize: "1.1rem" }} />
             {film.vote_average.toFixed(1)}
           </p>
         )}
@@ -349,7 +347,7 @@ const SearchPage = () => {
       />
       <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(1.5rem, 3vw, 2.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
         <form role="search" onSubmit={submit} className="relative flex items-center">
-          <SearchRoundedIcon className="pointer-events-none absolute text-white/60" sx={{ left: "1.4rem", fontSize: "1.5rem" }} />
+          <SearchRoundedIcon className="pointer-events-none absolute text-white/60" style={{ left: "1.4rem", fontSize: "1.5rem" }} />
           <input
             ref={inputRef}
             type="search"
@@ -363,7 +361,7 @@ const SearchPage = () => {
           />
           {input && (
             <button type="button" onClick={clear} className="absolute flex items-center rounded-full font-body font-semibold text-white/70 hover:text-white cursor-pointer focus-ring" style={{ right: "1rem", gap: "0.25rem", padding: "0.4rem 0.6rem", fontSize: "0.82rem" }}>
-              <CloseRoundedIcon sx={{ fontSize: "1.1rem" }} />
+              <CloseRoundedIcon style={{ fontSize: "1.1rem" }} />
               <span className="hidden sm:inline">Clear</span>
             </button>
           )}

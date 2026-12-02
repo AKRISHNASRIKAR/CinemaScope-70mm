@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import { PlayArrowRoundedIcon } from "@/components/ui/icons";
 
 import Band from "@/components/ui/Band";
 import LazyImage from "@/components/ui/LazyImage";
@@ -26,7 +26,7 @@ const PlayMark = ({ size }) => (
     className="flex items-center justify-center rounded-full border border-white/60 bg-black/45 text-white backdrop-blur-sm transition-transform duration-normal group-hover:scale-110"
     style={{ width: size, height: size }}
   >
-    <PlayArrowRoundedIcon sx={{ fontSize: `calc(${size} * 0.55)` }} />
+    <PlayArrowRoundedIcon style={{ fontSize: `calc(${size} * 0.55)` }} />
   </span>
 );
 

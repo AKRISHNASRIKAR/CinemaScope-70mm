@@ -1,5 +1,4 @@
-import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
-import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import { ChevronLeftRoundedIcon, ChevronRightRoundedIcon } from "@/components/ui/icons";
 
 /* TMDB serves at most 500 pages of any list. */
 export const MAX_PAGES = 500;
@@ -27,7 +26,7 @@ const Pagination = ({ page, totalPages, onChange, tone = "dark", label = "Pages"
   return (
     <nav aria-label={label} className="flex flex-wrap items-center justify-center" style={{ gap: "0.3rem" }}>
       <button type="button" className={`${base} ${idle}`} style={size} onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">
-        <ChevronLeftRoundedIcon sx={{ fontSize: "1.3rem" }} />
+        <ChevronLeftRoundedIcon style={{ fontSize: "1.3rem" }} />
       </button>
       {pageList(page, total).map((item) =>
         typeof item === "string" ? (
@@ -49,7 +48,7 @@ const Pagination = ({ page, totalPages, onChange, tone = "dark", label = "Pages"
         )
       )}
       <button type="button" className={`${base} ${idle}`} style={size} onClick={() => onChange(page + 1)} disabled={page >= total} aria-label="Next page">
-        <ChevronRightRoundedIcon sx={{ fontSize: "1.3rem" }} />
+        <ChevronRightRoundedIcon style={{ fontSize: "1.3rem" }} />
       </button>
     </nav>
   );

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import StarHalfRoundedIcon from "@mui/icons-material/StarHalfRounded";
+import { StarRoundedIcon, StarHalfRoundedIcon } from "@/components/ui/icons";
 
 import PageSection, { SectionAction } from "@/components/ui/PageSection";
 import StarRating from "@/components/ui/StarRating";
@@ -20,9 +19,9 @@ const reviewerName = (review) => review.profiles?.display_name || review.profile
 const Stars = ({ rating }) => (
   <span className="inline-flex text-gold" role="img" aria-label={`${rating / 2} out of 5 stars`}>
     {Array.from({ length: Math.floor(rating / 2) }, (_, i) => (
-      <StarRoundedIcon key={i} sx={{ fontSize: "1.15rem" }} />
+      <StarRoundedIcon key={i} style={{ fontSize: "1.15rem" }} />
     ))}
-    {rating % 2 === 1 && <StarHalfRoundedIcon sx={{ fontSize: "1.15rem" }} />}
+    {rating % 2 === 1 && <StarHalfRoundedIcon style={{ fontSize: "1.15rem" }} />}
   </span>
 );
 
@@ -36,7 +35,7 @@ const Summary = ({ reviews }) => {
     <div style={{ maxWidth: "19rem" }}>
       <p className="flex items-center font-wordmark font-black text-white" style={{ fontSize: "2.4rem", lineHeight: 1, gap: "0.6rem", letterSpacing: "-0.04em" }}>
         {average.toFixed(1)}
-        <StarRoundedIcon className="text-gold" sx={{ fontSize: "1.7rem" }} />
+        <StarRoundedIcon className="text-gold" style={{ fontSize: "1.7rem" }} />
       </p>
       <p className="font-body text-white/75" style={{ fontSize: "0.875rem", margin: "0.6rem 0 1rem" }}>
         Average from {reviews.length} {reviews.length === 1 ? "member" : "members"}

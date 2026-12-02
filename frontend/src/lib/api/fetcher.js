@@ -13,8 +13,6 @@
 // In `vite dev` the same /api/tmdb path is served by the dev-server proxy in
 // vite.config.js, so no Cloudflare tooling is needed locally.
 
-import axios from "axios";
-
 // Override only when the frontend is hosted apart from the proxy.
 const TMDB_PROXY_URL = (import.meta.env.VITE_TMDB_PROXY_URL || "/api/tmdb").replace(/\/$/, "");
 const REQUEST_TIMEOUT_MS = 10000;
@@ -23,8 +21,13 @@ export const fetcher = async (url) => {
   if (!url) return null;
 
   const resolvedUrl = url.startsWith("http") ? url : `${TMDB_PROXY_URL}${url.startsWith("/") ? "" : "/"}${url}`;
-  const res = await axios.get(resolvedUrl, { timeout: REQUEST_TIMEOUT_MS });
-  return res.data;
+  const res = await fetch(resolvedUrl, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  if (!res.ok) {
+    const error = new Error(`Request failed with status ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
+  return res.json();
 };
 
 export const parallelFetcher = async (args) => {

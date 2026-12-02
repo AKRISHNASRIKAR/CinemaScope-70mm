@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { StarRoundedIcon } from "@/components/ui/icons";
 
 import TitleLogo from "@/components/ui/TitleLogo";
 import { useFilmImages } from "@/hooks/useFilmImages";
@@ -50,7 +50,7 @@ const Tile = memo(({ film, isLead, detail }) => {
             <span className="mt-3 flex flex-wrap items-center font-body text-white/90" style={{ gap: "0.5rem", fontSize: "0.85rem" }}>
               {rating && (
                 <span className="inline-flex items-center font-semibold text-gold" style={{ gap: "0.1rem" }}>
-                  <StarRoundedIcon sx={{ fontSize: "1rem" }} />
+                  <StarRoundedIcon style={{ fontSize: "1rem" }} />
                   {rating}
                 </span>
               )}
@@ -60,7 +60,7 @@ const Tile = memo(({ film, isLead, detail }) => {
         </span>
         {!isLead && rating && (
           <span className="inline-flex flex-shrink-0 items-center font-body font-semibold text-gold" style={{ gap: "0.1rem", fontSize: "0.8rem" }}>
-            <StarRoundedIcon sx={{ fontSize: "0.95rem" }} />
+            <StarRoundedIcon style={{ fontSize: "0.95rem" }} />
             {rating}
           </span>
         )}

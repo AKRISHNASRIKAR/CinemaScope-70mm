@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
-import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { CheckRoundedIcon, StarRoundedIcon } from "@/components/ui/icons";
 import { SORTS } from "@/lib/utils/filmography";
 
 /** Every film as one line each — the quick way through a long career. */
@@ -26,12 +25,12 @@ const FilmIndex = ({ films, sortKey, isWatched }) => (
               <span className="inline-flex items-center font-medium text-gold" style={{ gap: "0.2rem", fontSize: "0.85rem" }}>
                 {film.vote_count > 0 && (
                   <>
-                    <StarRoundedIcon sx={{ fontSize: "1.05rem" }} />
+                    <StarRoundedIcon style={{ fontSize: "1.05rem" }} />
                     {film.vote_average.toFixed(1)}
                   </>
                 )}
               </span>
-              <span>{isWatched(film.id) && <CheckRoundedIcon titleAccess="Watched" className="text-gold" sx={{ fontSize: "1.25rem" }} />}</span>
+              <span>{isWatched(film.id) && <CheckRoundedIcon titleAccess="Watched" className="text-gold" style={{ fontSize: "1.25rem" }} />}</span>
             </Link>
           </li>
         );

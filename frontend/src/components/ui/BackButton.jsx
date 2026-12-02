@@ -1,4 +1,4 @@
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { ArrowBackRoundedIcon } from "@/components/ui/icons";
 import { useBackNavigation } from "@/hooks/useBackNavigation";
 
 /**
@@ -19,7 +19,7 @@ const BackButton = ({ fallbackRoute = "/", floating = false, className = "" }) =
       } ${className}`}
       style={floating ? { top: "clamp(0.6rem, 1.4vw, 1rem)", left: "clamp(0.75rem, 2.4vw, 1.75rem)" } : undefined}
     >
-      <ArrowBackRoundedIcon className="transition-transform duration-fast group-hover:-translate-x-0.5" sx={{ fontSize: "1.2rem" }} />
+      <ArrowBackRoundedIcon className="transition-transform duration-fast group-hover:-translate-x-0.5" style={{ fontSize: "1.2rem" }} />
       <span className="back-button-label">Back</span>
     </button>
   );

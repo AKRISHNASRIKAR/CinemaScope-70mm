@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useSWR from "swr";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
+import { PlayArrowRoundedIcon } from "@/components/ui/icons";
 
 import PageSection, { SectionAction } from "@/components/ui/PageSection";
 import VideoDialog from "@/components/ui/VideoDialog";
@@ -78,7 +78,7 @@ const FilmVideos = ({ filmId }) => {
               className="flex flex-shrink-0 items-center justify-center rounded-full bg-gold text-black transition-colors duration-fast group-hover:bg-gold-lt"
               style={{ width: "clamp(2.75rem, 3.6vw, 3.25rem)", height: "clamp(2.75rem, 3.6vw, 3.25rem)" }}
             >
-              <PlayArrowRoundedIcon sx={{ fontSize: "clamp(1.6rem, 2.1vw, 1.9rem)" }} />
+              <PlayArrowRoundedIcon style={{ fontSize: "clamp(1.6rem, 2.1vw, 1.9rem)" }} />
             </span>
             <span className="line-clamp-2 min-w-0 font-wordmark font-bold text-white" style={{ fontSize: "clamp(0.95rem, 1.25vw, 1.1rem)", lineHeight: 1.2 }}>
               {featured.name}

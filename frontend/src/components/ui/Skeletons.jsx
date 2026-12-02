@@ -1,4 +1,4 @@
-import MovieCreationIcon from "@mui/icons-material/MovieCreation";
+import { MovieCreationIcon } from "@/components/ui/icons";
 
 /* ── Base Shimmer ──────────────────────────────────────────────── */
 const Shimmer = ({ className = "", style = {}, showIcon = false }) => (
@@ -8,7 +8,7 @@ const Shimmer = ({ className = "", style = {}, showIcon = false }) => (
   >
     {showIcon && (
       <MovieCreationIcon
-        sx={{ color: "rgba(255,255,255,0.05)", fontSize: "clamp(2rem, 4vw, 3rem)" }}
+        style={{ color: "rgba(255,255,255,0.05)", fontSize: "clamp(2rem, 4vw, 3rem)" }}
       />
     )}
   </div>

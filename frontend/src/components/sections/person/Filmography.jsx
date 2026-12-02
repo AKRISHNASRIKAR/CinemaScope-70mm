@@ -1,7 +1,5 @@
 import { useMemo, useState } from "react";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import ViewAgendaOutlinedIcon from "@mui/icons-material/ViewAgendaOutlined";
-import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
+import { KeyboardArrowDownIcon, ViewAgendaOutlinedIcon, ViewListOutlinedIcon } from "@/components/ui/icons";
 
 import FilmBand from "@/components/sections/person/FilmBand";
 import FilmIndex from "@/components/sections/person/FilmIndex";
@@ -25,7 +23,7 @@ const Select = ({ label, value, onChange, options }) => (
         </option>
       ))}
     </select>
-    <KeyboardArrowDownIcon aria-hidden className="pointer-events-none absolute right-0 text-white" sx={{ fontSize: "1.2rem" }} />
+    <KeyboardArrowDownIcon aria-hidden className="pointer-events-none absolute right-0 text-white" style={{ fontSize: "1.2rem" }} />
   </span>
 );
 
@@ -145,7 +143,7 @@ const Filmography = ({ tabs, watched }) => {
                 className={`flex items-center justify-center rounded-sm transition-colors duration-fast cursor-pointer ${view === key ? "text-gold" : "text-white/60 hover:text-white"}`}
                 style={{ width: "2.4rem", height: "2.4rem" }}
               >
-                <Icon sx={{ fontSize: "1.4rem" }} />
+                <Icon style={{ fontSize: "1.4rem" }} />
               </button>
             ))}
           </span>

@@ -1,6 +1,44 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* Home hero motion, in CSS rather than framer-motion.
+   .hero-rise: text comes up into place; --rise-delay staggers it, and
+   --rise-y / --rise-blur set how far and how soft.
+   .hero-art-in: new art fades in over the old (OpeningNightHero drops the
+   old layer when this ends). The reduced-motion rule below turns both off. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise-y, 18px));
+    filter: blur(var(--rise-blur, 6px));
+  }
+}
+.hero-rise {
+  animation: hero-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--rise-delay, 0ms) both;
+}
+@keyframes hero-art-in {
+  from {
+    opacity: 0;
+  }
+}
+.hero-art-in {
+  animation: hero-art-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Inline SVG icons (components/ui/icons.jsx). In the components layer so a
+   text-size or colour utility on an icon still wins. */
+@layer components {
+  .icon {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    font-size: 1.5rem;
+    fill: currentColor;
+    user-select: none;
+  }
+}
+
 * {
   margin: 0;
   padding: 0;

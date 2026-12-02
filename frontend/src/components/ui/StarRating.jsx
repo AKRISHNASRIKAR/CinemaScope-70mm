@@ -1,7 +1,5 @@
 import { useState } from "react";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
-import StarHalfRoundedIcon from "@mui/icons-material/StarHalfRounded";
-import StarOutlineRoundedIcon from "@mui/icons-material/StarOutlineRounded";
+import { StarRoundedIcon, StarHalfRoundedIcon, StarOutlineRoundedIcon } from "@/components/ui/icons";
 
 const STARS = [1, 2, 3, 4, 5];
 const MAX = 10;
@@ -76,7 +74,7 @@ const StarRating = ({ value = null, onChange, disabled = false, label = "Rating"
               filled ? "text-gold" : "text-white/25"
             }`}
           >
-            <Icon sx={{ fontSize: size }} />
+            <Icon style={{ fontSize: size }} />
           </span>
         );
       })}

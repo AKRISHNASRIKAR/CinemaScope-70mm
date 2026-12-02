@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -81,10 +80,10 @@ const FilmBand = ({ id: idProp, title, films, tone, layout = "row", showRoles = 
           {canScroll && (
             <span className="hidden sm:flex" style={{ gap: "0.5rem" }}>
               <Arrow label={`Scroll ${title} back`} onClick={() => scroll(-1)} disabled={edges.start} isCream={isCream}>
-                <ChevronLeftIcon sx={{ fontSize: "1.35rem" }} />
+                <ChevronLeftIcon style={{ fontSize: "1.35rem" }} />
               </Arrow>
               <Arrow label={`Scroll ${title} forward`} onClick={() => scroll(1)} disabled={edges.end} isCream={isCream}>
-                <ChevronRightIcon sx={{ fontSize: "1.35rem" }} />
+                <ChevronRightIcon style={{ fontSize: "1.35rem" }} />
               </Arrow>
             </span>
           )}

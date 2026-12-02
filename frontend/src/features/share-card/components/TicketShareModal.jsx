@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import useSWR from "swr";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import { CloseRoundedIcon } from "@/components/ui/icons";
 
 import StarRating from "@/components/ui/StarRating";
 import { useBestStill } from "@/hooks/useBestStill";

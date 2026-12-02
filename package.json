@@ -9,10 +9,9 @@
   "scripts": {
     "dev": "npm run dev --workspace=frontend",
     "build": "npm run build --workspace=frontend",
-    "lint": "npm run lint --workspace=frontend && npm run lint --workspace=backend",
+    "lint": "npm run lint --workspace=frontend",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\" --ignore-path .prettierignore",
-    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css}\" --ignore-path .prettierignore",
-    "typecheck": "npm run typecheck --workspace=backend"
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css}\" --ignore-path .prettierignore"
   },
   "devDependencies": {
     "prettier": "^3.4.2"

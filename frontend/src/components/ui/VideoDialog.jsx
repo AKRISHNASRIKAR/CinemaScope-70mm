@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import { CloseRoundedIcon } from "@/components/ui/icons";
 
 /**
  * VideoDialog — plays one YouTube video in a modal. The native <dialog> gives

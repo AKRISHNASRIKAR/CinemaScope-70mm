@@ -1,5 +1,5 @@
 import React from "react";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import { WarningAmberIcon } from "@/components/ui/icons";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -34,7 +34,7 @@ class ErrorBoundary extends React.Component {
 
       return (
         <div className="w-full py-12 px-6 flex flex-col items-center justify-center bg-surface/20 rounded-card border border-white/5 text-center" role="alert">
-          <WarningAmberIcon sx={{ fontSize: 32, color: "rgba(255,255,255,0.2)", marginBottom: 1.5 }} />
+          <WarningAmberIcon style={{ fontSize: 32, color: "rgba(255,255,255,0.2)", marginBottom: "0.75rem" }} />
           <p className="font-display font-bold text-white/70" style={{ fontSize: "1rem" }}>
             {title}
           </p>

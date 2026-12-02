@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import StyleOutlinedIcon from "@mui/icons-material/StyleOutlined";
+import { StyleOutlinedIcon } from "@/components/ui/icons";
 
 // The ticket dialog and html-to-image stay out of the film page's chunk
 // until someone opens them.
@@ -37,7 +37,7 @@ const ShareCardButton = ({ film, className = DEFAULT_CLASS, style = DEFAULT_STYL
         style={style}
         aria-haspopup="dialog"
       >
-        <StyleOutlinedIcon sx={{ fontSize: "clamp(0.85rem, 1.3vw, 1rem)" }} />
+        <StyleOutlinedIcon style={{ fontSize: "clamp(0.85rem, 1.3vw, 1rem)" }} />
         Share Card
       </button>
 

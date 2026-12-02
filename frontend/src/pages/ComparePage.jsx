@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
-import CloseIcon from "@mui/icons-material/Close";
-import SearchIcon from "@mui/icons-material/Search";
-import SwapHorizRoundedIcon from "@mui/icons-material/SwapHorizRounded";
+import { CloseIcon, SearchIcon, SwapHorizRoundedIcon } from "@/components/ui/icons";
 
 import Footer from "@/components/layout/Footer";
 import SEO from "@/components/seo/SEO";
@@ -164,7 +162,7 @@ const FilmSearch = ({ onSelect, onCancel, placeholder = "Search for a film", aut
     <div className="relative w-full">
       <div className="relative flex items-center">
         <SearchIcon
-          sx={{ fontSize: "clamp(0.9rem,1.4vw,1.08rem)" }}
+          style={{ fontSize: "clamp(0.9rem,1.4vw,1.08rem)" }}
           className="pointer-events-none absolute left-3.5 text-white/60"
         />
         <input
@@ -191,7 +189,7 @@ const FilmSearch = ({ onSelect, onCancel, placeholder = "Search for a film", aut
             className="absolute right-3 rounded-full text-white/34 transition-colors duration-fast hover:text-white focus-ring cursor-pointer"
             aria-label="Clear search"
           >
-            <CloseIcon sx={{ fontSize: "1rem" }} />
+            <CloseIcon style={{ fontSize: "1rem" }} />
           </button>
         )}
       </div>
@@ -324,7 +322,7 @@ const Side = ({ film, credits, isLoading, error, side, onSelect, onClear }) => {
               className="flex items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/80 backdrop-blur-md transition-colors duration-fast hover:bg-black/60 hover:text-white cursor-pointer focus-ring"
               style={{ width: "2.2rem", height: "2.2rem" }}
             >
-              <CloseIcon sx={{ fontSize: "1rem" }} />
+              <CloseIcon style={{ fontSize: "1rem" }} />
             </button>
           </div>
         )}
@@ -460,7 +458,7 @@ const ComparePage = () => {
           className="compare-vs flex items-center justify-center rounded-full border border-white/20 bg-base font-wordmark font-black text-white transition-colors duration-fast hover:border-white/50 cursor-pointer disabled:cursor-default focus-ring"
         >
           <span className="compare-vs-text" style={{ fontSize: "1.05rem", letterSpacing: "-0.04em" }} aria-hidden>VS</span>
-          <SwapHorizRoundedIcon className="compare-vs-icon" sx={{ fontSize: "1.5rem" }} />
+          <SwapHorizRoundedIcon className="compare-vs-icon" style={{ fontSize: "1.5rem" }} />
         </button>
       </section>
 

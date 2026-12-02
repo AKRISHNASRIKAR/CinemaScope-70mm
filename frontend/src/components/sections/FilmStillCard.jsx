@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
-import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import { StarRoundedIcon } from "@/components/ui/icons";
 
 import LazyImage from "@/components/ui/LazyImage";
 import TitleLogo from "@/components/ui/TitleLogo";
@@ -77,7 +77,7 @@ const FilmStillCard = ({ film, tone = "dark", detail, ratio = "16 / 9", watched 
         {year && <span className={`flex-shrink-0 font-body font-medium ${muted}`} style={{ fontSize: "0.8rem" }}>{year}</span>}
         {film.vote_count > 0 && film.vote_average > 0 && (
           <span className={`inline-flex flex-shrink-0 items-center font-body font-medium ${gold}`} style={{ fontSize: "0.8rem", gap: "0.1rem" }}>
-            <StarRoundedIcon sx={{ fontSize: "0.95rem" }} />
+            <StarRoundedIcon style={{ fontSize: "0.95rem" }} />
             {film.vote_average.toFixed(1)}
           </span>
         )}

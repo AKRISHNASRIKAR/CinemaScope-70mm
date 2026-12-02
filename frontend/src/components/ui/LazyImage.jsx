@@ -1,6 +1,5 @@
 import { memo, useState, useCallback, useEffect, useRef } from "react";
-import BrokenImageIcon from "@mui/icons-material/BrokenImage";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import { BrokenImageIcon, PersonOutlineIcon } from "@/components/ui/icons";
 
 /**
  * LazyImage — drop-in <img> replacement with:
@@ -89,7 +88,7 @@ const LazyImage = ({
           aria-hidden
         >
           <FallbackIcon
-            sx={{ fontSize: "clamp(1.5rem,3vw,2.5rem)", color: "rgba(255,255,255,0.12)" }}
+            style={{ fontSize: "clamp(1.5rem,3vw,2.5rem)", color: "rgba(255,255,255,0.12)" }}
           />
         </div>
       )}
