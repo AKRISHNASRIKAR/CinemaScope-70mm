@@ -7,8 +7,12 @@
 //   everything else (TMDB data, Supabase, images) goes straight to the network
 //
 // Bump VERSION to clear the caches on every device.
+//
+// v2: v1 could keep a missing asset forever. Pages answers a file it doesn't
+// have with index.html and a 200, so a page from the previous deploy asking
+// for its old stylesheet got HTML, and the cache kept it as the stylesheet.
 
-const VERSION = "v1";
+const VERSION = "v2";
 const SHELL_CACHE = `cs-shell-${VERSION}`;
 const ASSET_CACHE = `cs-assets-${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -39,12 +43,15 @@ async function trim(cache) {
   await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_ASSETS)).map((key) => cache.delete(key)));
 }
 
+/* A real build file, not the app's index.html standing in for a missing one. */
+const isAsset = (response) => response.ok && !(response.headers.get("content-type") ?? "").startsWith("text/html");
+
 async function cacheFirst(request) {
   const cache = await caches.open(ASSET_CACHE);
   const hit = await cache.match(request);
-  if (hit) return hit;
+  if (hit && isAsset(hit)) return hit;
   const response = await fetch(request);
-  if (response.ok) {
+  if (isAsset(response)) {
     await cache.put(request, response.clone());
     trim(cache);
   }
