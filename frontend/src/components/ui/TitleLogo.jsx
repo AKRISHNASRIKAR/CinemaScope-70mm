@@ -1,10 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { tmdbImage } from "@/lib/utils/tmdbImage";
 import { TITLE_LOGO_WIDTH } from "@/lib/utils/filmArt";
-
-/* How long to hold the space open for a logo before settling for text.
-   Once text is shown it stays — a late logo would swap under the reader. */
-const LOGO_TIMEOUT_MS = 4500;
 
 const ALIGN_CLASS = {
   center: "justify-center text-center",
@@ -14,8 +10,9 @@ const ALIGN_CLASS = {
 
 /**
  * TitleLogo — the film's official title treatment, or its name in the
- * wordmark font when there is no logo, the lookup fails or is slow, or the
- * image itself fails to load.
+ * wordmark font when the film has no logo, or the lookup or the image fails.
+ * A slow logo is waited for, with a shimmer in its place: switching to text
+ * and back would show the visitor two different titles.
  *
  * Mount with `key={film.id}` so a new film starts fresh.
  *
@@ -45,12 +42,6 @@ const TitleLogo = ({
 }) => {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    if (loaded || failed) return undefined;
-    const timer = setTimeout(() => setFailed(true), LOGO_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [loaded, failed]);
 
   const showText = failed || (!isLoading && !logo);
   const ratio = logo?.aspect_ratio;
@@ -85,21 +76,32 @@ const TitleLogo = ({
           width={logo.width}
           height={logo.height}
           decoding="async"
+          {...{ fetchpriority: "high" }}
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
+          className={loaded ? "title-logo is-loaded" : "title-logo skeleton-glass"}
           style={{
             display: "block",
             width: `min(100%, ${maxWidth}, calc(${maxHeight} * ${ratio}), calc(${scale} * ${Math.sqrt(ratio)}))`,
             height: "auto",
             aspectRatio: ratio,
             objectFit: "contain",
-            opacity: loaded ? 1 : 0,
-            transition: "opacity 350ms ease",
-            filter: "drop-shadow(0 2px 18px rgba(0,0,0,0.45))",
+            borderRadius: loaded ? 0 : "0.4rem",
+            filter: loaded ? "drop-shadow(0 2px 18px rgba(0,0,0,0.45))" : undefined,
           }}
         />
       ) : (
-        <span className="sr-only">{title}</span>
+        /* Still finding out whether there's a logo: a shimmer the size of a typical one. */
+        <span
+          className="skeleton-glass block"
+          style={{
+            width: `min(100%, ${maxWidth}, calc(${scale} * 1.7))`,
+            height: `calc(${maxHeight} * 0.5)`,
+            borderRadius: "0.4rem",
+          }}
+        >
+          <span className="sr-only">{title}</span>
+        </span>
       )}
     </Tag>
   );

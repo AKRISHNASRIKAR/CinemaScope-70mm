@@ -2,7 +2,10 @@ import { Link } from "react-router-dom";
 
 import RegionPicker from "@/components/ui/RegionPicker";
 import Clapperboard from "@/components/ui/Clapperboard";
+import { useFestive, useSnowSetting } from "@/hooks/useFestive";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useSession } from "@/hooks/useSession";
+import { setSnow } from "@/lib/utils/festive";
 
 const GITHUB_URL = import.meta.env.VITE_GITHUB_URL || "https://github.com";
 
@@ -40,6 +43,28 @@ const FooterLink = ({ to, children }) => (
     </Link>
   </li>
 );
+
+/* Holiday season only, and not for visitors who've asked for less motion
+   (they get no snow anyway). */
+const SnowSwitch = () => {
+  const festive = useFestive();
+  const snow = useSnowSetting();
+  const reduceMotion = useReducedMotion();
+  if (!festive || reduceMotion) return null;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={snow}
+      onClick={() => setSnow(!snow)}
+      className="flex flex-shrink-0 items-center rounded-full font-body text-white/65 transition-colors duration-fast hover:text-white cursor-pointer focus-ring"
+      style={{ gap: "0.5rem", fontSize: "0.8rem", padding: "0.2rem 0" }}
+    >
+      <span className={`snow-switch ${snow ? "is-on" : ""}`} aria-hidden />
+      Falling snow
+    </button>
+  );
+};
 
 /** The site footer: what's where, and the credits TMDB and JustWatch ask for. */
 const Footer = () => {
@@ -111,6 +136,7 @@ const Footer = () => {
             </span>
           </p>
           <RegionPicker label="Showing films for" className="flex-shrink-0" />
+          <SnowSwitch />
           <p className="flex-shrink-0">
             © {year} CinemaScope · Built by{" "}
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="underline decoration-white/25 underline-offset-2 hover:text-white">

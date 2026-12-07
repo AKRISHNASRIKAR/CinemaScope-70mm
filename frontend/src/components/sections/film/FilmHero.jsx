@@ -71,7 +71,7 @@ const FilmHero = ({ film, certification }) => {
     <section className="art-frame film-hero relative isolate w-full overflow-hidden text-white">
       <div className="absolute inset-0 -z-10" aria-hidden>
         <div className="transition-opacity duration-slow" style={{ opacity: still || !film.backdrop_path ? 1 : 0 }}>
-          <FittedArt still={still} poster={poster} posterPending={isLoading} />
+          <FittedArt still={still} poster={poster} posterPending={isLoading} sharpen />
         </div>
         <div
           className="absolute inset-x-0 top-0"

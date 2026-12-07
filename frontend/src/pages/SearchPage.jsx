@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import useSWR from "swr";
 import { CloseRoundedIcon, SearchRoundedIcon, StarRoundedIcon } from "@/components/ui/icons";
 
+import SnowCap from "@/components/festive/SnowCap";
+import StringLights from "@/components/festive/StringLights";
 import Footer from "@/components/layout/Footer";
 import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
@@ -12,11 +14,13 @@ import Pagination from "@/components/ui/Pagination";
 import { StillGridSkeleton } from "@/components/ui/Skeletons";
 import TitleLogo from "@/components/ui/TitleLogo";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFestive } from "@/hooks/useFestive";
 import { useFilmImages } from "@/hooks/useFilmImages";
 import { useSession } from "@/hooks/useSession";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { fetcher, parallelFetcher } from "@/lib/api/fetcher";
-import { backdropUrl, profileUrl } from "@/lib/utils/tmdbImage";
+import { forgetSearch, recentSearches, rememberSearch } from "@/lib/utils/recentSearches";
+import { backdropUrl, posterUrl, profileUrl } from "@/lib/utils/tmdbImage";
 
 const TABS = [
   { key: "all", label: "All" },
@@ -291,6 +295,51 @@ const TabCounts = ({ term, children }) => {
   return children(data ? { films: data[0]?.total_results, people: data[1]?.total_results } : {});
 };
 
+/* ── Before searching: recent searches, then what's trending ────── */
+const RecentSearches = ({ terms, onPick, onForget }) =>
+  terms.length > 0 && (
+    <section aria-label="Recent searches" className="search-recent">
+      <ul className="flex flex-wrap justify-center" style={{ gap: "0.5rem" }}>
+        {terms.map((term) => (
+          <li key={term} className="search-chip flex items-center rounded-full">
+            <button type="button" onClick={() => onPick(term)} className="truncate rounded-full font-body font-medium text-white/90 hover:text-white cursor-pointer focus-ring" style={{ padding: "0.4rem 0.2rem 0.4rem 0.9rem", fontSize: "0.82rem", maxWidth: "16rem" }}>
+              {term}
+            </button>
+            <button type="button" onClick={() => onForget(term)} aria-label={`Remove ${term} from recent searches`} className="flex items-center justify-center rounded-full text-white/50 hover:text-white cursor-pointer focus-ring" style={{ width: "1.9rem", height: "1.9rem" }}>
+              <CloseRoundedIcon style={{ fontSize: "0.95rem" }} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+
+const TrendingToday = () => {
+  const { data } = useSWR("/trending/movie/day", fetcher, { suspense: true });
+  const films = (data?.results ?? []).filter((film) => film.poster_path).slice(0, 15);
+  if (!films.length) return null;
+  return (
+    <section aria-labelledby="trending-today">
+      <h2 id="trending-today" className="text-center font-wordmark font-black text-white" style={{ ...sectionHeading, marginBottom: "clamp(1.25rem, 2.5vw, 1.75rem)" }}>
+        Trending today
+      </h2>
+      <ul className="search-trending">
+        {films.map((film) => (
+          <li key={film.id} className="min-w-0">
+            <Link to={`/film/${film.id}`} className="group block rounded-card focus-ring">
+              <span className="media-fill block overflow-hidden rounded-card bg-white/10" style={{ aspectRatio: "2 / 3" }}>
+                <LazyImage src={posterUrl(film.poster_path, "w342")} alt="" fallbackType="poster" className="h-full w-full object-cover transition-transform duration-slow group-hover:scale-[1.04]" />
+              </span>
+              <span className="block truncate font-body font-semibold text-white/90 group-hover:text-white" style={{ fontSize: "0.88rem", marginTop: "0.6rem" }}>{film.title}</span>
+              <span className="block font-body text-white/55" style={{ fontSize: "0.78rem" }}>{year(film.release_date)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 /* ── Page ───────────────────────────────────────────────────────── */
 const SearchPage = () => {
   const { query: routeQuery } = useParams();
@@ -302,6 +351,14 @@ const SearchPage = () => {
 
   const [input, setInput] = useState(term);
   const debounced = useDebouncedValue(input, 400);
+  const festive = useFestive();
+  const [recent, setRecent] = useState(recentSearches);
+
+  // A search arriving from elsewhere (the navbar, a link) counts as made.
+  useEffect(() => {
+    if (term) setRecent(rememberSearch(term));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const update = (changes, { replace = false } = {}) => {
     const next = new URLSearchParams(params);
@@ -322,6 +379,16 @@ const SearchPage = () => {
   const submit = (event) => {
     event.preventDefault();
     update({ q: input.trim(), page: 1 });
+    setRecent(rememberSearch(input));
+  };
+  const pickRecent = (recentTerm) => {
+    setInput(recentTerm);
+    update({ q: recentTerm, page: 1, type: "all" });
+    setRecent(rememberSearch(recentTerm));
+  };
+  // Typing alone doesn't remember a search; opening one of its results does.
+  const onResultClick = (event) => {
+    if (event.target.closest("a")) setRecent(rememberSearch(term));
   };
   const clear = () => {
     setInput("");
@@ -338,40 +405,57 @@ const SearchPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-base text-white">
+    <div className="relative isolate min-h-screen overflow-x-clip bg-base text-white">
       <SEO
         title={term ? `“${term}”` : "Search"}
         description={term ? `Films and people matching ${term} on CinemaScope.` : "Search CinemaScope for films and the people who make them."}
         canonicalPath={term ? `/search?q=${q(term)}` : "/search"}
         noIndex={Boolean(term)}
       />
-      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(1.5rem, 3vw, 2.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
-        <form role="search" onSubmit={submit} className="relative flex items-center">
-          <SearchRoundedIcon className="pointer-events-none absolute text-white/60" style={{ left: "1.4rem", fontSize: "1.5rem" }} />
-          <input
-            ref={inputRef}
-            type="search"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => event.key === "Escape" && clear()}
-            placeholder="Search films and people"
-            aria-label="Search films and people"
-            autoFocus={!term}
-            className="search-input w-full rounded-full border border-white/15 bg-white/[0.06] font-body font-medium text-white outline-none transition-colors duration-fast placeholder:text-white/45 focus:border-white/40"
-          />
-          {input && (
-            <button type="button" onClick={clear} className="absolute flex items-center rounded-full font-body font-semibold text-white/70 hover:text-white cursor-pointer focus-ring" style={{ right: "1rem", gap: "0.25rem", padding: "0.4rem 0.6rem", fontSize: "0.82rem" }}>
-              <CloseRoundedIcon style={{ fontSize: "1.1rem" }} />
-              <span className="hidden sm:inline">Clear</span>
-            </button>
-          )}
-        </form>
+      <div className={`search-glow ${festive ? "is-festive" : ""}`} aria-hidden>
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="page-container relative" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(1.75rem, 4vw, 3.25rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+        <div className="search-head">
+          <h1 className="text-center font-wordmark font-black text-white" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", letterSpacing: "-0.04em", lineHeight: 1.05 }}>
+            {festive ? "Find a film for the holidays" : "Find tonight’s film"}
+          </h1>
+          <form role="search" onSubmit={submit} className="search-bar relative flex items-center">
+            {festive && (
+              <>
+                <SnowCap />
+                <StringLights />
+              </>
+            )}
+            <SearchRoundedIcon className="pointer-events-none absolute z-[2] text-white/60" style={{ left: "1.3rem", fontSize: "1.4rem" }} />
+            <input
+              ref={inputRef}
+              type="search"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              onKeyDown={(event) => event.key === "Escape" && clear()}
+              placeholder="Films, actors, directors"
+              aria-label="Search films and people"
+              autoFocus={!term}
+              className="search-input w-full rounded-full font-body font-medium text-white outline-none placeholder:text-white/45"
+            />
+            {input && (
+              <button type="button" onClick={clear} className="absolute z-[2] flex items-center rounded-full font-body font-semibold text-white/70 hover:text-white cursor-pointer focus-ring" style={{ right: "0.9rem", gap: "0.25rem", padding: "0.4rem 0.6rem", fontSize: "0.82rem" }}>
+                <CloseRoundedIcon style={{ fontSize: "1.1rem" }} />
+                <span className="hidden sm:inline">Clear</span>
+              </button>
+            )}
+          </form>
+          {!term && <RecentSearches terms={recent} onPick={pickRecent} onForget={(item) => setRecent(forgetSearch(item))} />}
+        </div>
 
         {term ? (
           <>
             <TabCounts term={term}>
               {(counts) => (
-                <div role="tablist" aria-label="Show" className="flex flex-wrap" style={{ gap: "0.5rem", margin: "1.25rem 0 clamp(1.75rem, 3vw, 2.5rem)" }}>
+                <div role="tablist" aria-label="Show" className="flex flex-wrap" style={{ gap: "0.5rem", margin: "clamp(2rem, 4vw, 3rem) 0 clamp(1.75rem, 3vw, 2.5rem)" }}>
                   {TABS.map((tab) => {
                     const total = tab.key === "all" ? (counts.films != null ? counts.films + counts.people : null) : counts[tab.key];
                     return (
@@ -386,14 +470,20 @@ const SearchPage = () => {
             </TabCounts>
             <ErrorBoundary key={`${term}-${type}-${page}`}>
               <Suspense fallback={<StillGridSkeleton count={type === "all" ? 4 : 20} />}>
-                {type === "all" ? <AllResults term={term} onTab={onTab} /> : <ListResults term={term} type={type} page={page} onPage={onPage} />}
+                <div onClickCapture={onResultClick}>
+                  {type === "all" ? <AllResults term={term} onTab={onTab} /> : <ListResults term={term} type={type} page={page} onPage={onPage} />}
+                </div>
               </Suspense>
             </ErrorBoundary>
           </>
         ) : (
-          <p className="font-body text-white/70" style={{ fontSize: "1.05rem", padding: "3rem 0" }}>
-            Search for a film, an actor or a director.
-          </p>
+          <div style={{ marginTop: "clamp(2.75rem, 6vw, 4.5rem)" }}>
+            <ErrorBoundary>
+              <Suspense fallback={<div className="search-trending" aria-hidden>{Array.from({ length: 10 }, (_, i) => <span key={i} className="skeleton block rounded-card" style={{ aspectRatio: "2 / 3" }} />)}</div>}>
+                <TrendingToday />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
         )}
       </div>
       <Footer />

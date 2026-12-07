@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { BrowserRouter as Router, Routes, Route, matchPath, useLocation } from "react-router-dom";
 import Header from "@/components/layout/Navbar";
+import Snowfall from "@/components/festive/Snowfall";
 import ProtectedRoute from "@/components/ui/ProtectedRoute";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import useScrollRestoration from "@/hooks/useScrollRestoration";
@@ -154,6 +155,7 @@ const AppShell = () => {
       <main id="main-content">
         <AppRoutes />
       </main>
+      <Snowfall />
     </>
   );
 };

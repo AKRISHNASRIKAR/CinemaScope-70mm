@@ -4,6 +4,10 @@ import { CloseRoundedIcon, CompareArrowsRoundedIcon, HomeRoundedIcon, PersonOutl
 import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
 import SearchSuggestions from "@/components/layout/SearchSuggestions";
 import BackButton from "@/components/ui/BackButton";
+import SantaHat from "@/components/festive/SantaHat";
+import SnowCap from "@/components/festive/SnowCap";
+import StringLights from "@/components/festive/StringLights";
+import { useFestive } from "@/hooks/useFestive";
 import { useSearchSuggestions } from "@/hooks/useSearchSuggestions";
 import { useSession } from "@/hooks/useSession";
 
@@ -17,8 +21,8 @@ const LINKS = [
 
 /* The clapperboard (see ui/Clapperboard.jsx), drawn twice: the striped top
    bar, clipped out as the arm and hinged at its bottom left so it can swing
-   open, and the board below it. */
-const Clapperboard = () => (
+   open, and the board below it. In the holiday season the arm wears a Santa hat. */
+const Clapperboard = ({ festive }) => (
   <svg className="brand-clapper" viewBox="0 0 512 384" aria-hidden>
     <defs>
       <clipPath id="clapper-arm" clipPathUnits="userSpaceOnUse">
@@ -30,6 +34,7 @@ const Clapperboard = () => (
     </defs>
     <g className="brand-clapper-arm">
       <path d={CLAPPER_PATH} fill="currentColor" clipPath="url(#clapper-arm)" />
+      {festive && <SantaHat />}
     </g>
     <path d={CLAPPER_PATH} fill="currentColor" clipPath="url(#clapper-board)" />
   </svg>
@@ -40,9 +45,9 @@ const Clapperboard = () => (
  * the board opens to clap again (.brand-mark in globals.css). Visitors who
  * prefer reduced motion get the board and the name, still.
  */
-const BrandMark = () => (
+const BrandMark = ({ festive }) => (
   <span className="brand-mark text-white" aria-hidden>
-    <Clapperboard />
+    <Clapperboard festive={festive} />
     <span className="brand-name font-wordmark font-black italic">CinemaScope</span>
   </span>
 );
@@ -65,6 +70,7 @@ const JITTER_PX = 6;
 
 const Header = () => {
   const { user, isAuthenticated } = useSession();
+  const festive = useFestive();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -192,11 +198,17 @@ const Header = () => {
             </>
           )}
           <Link to="/" aria-label="CinemaScope home" className="flex items-center rounded-full focus-ring">
-            <BrandMark />
+            <BrandMark festive={festive} />
           </Link>
         </div>
 
         <div className={`nav-menu pointer-events-auto relative ml-auto flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
+          {festive && (
+            <>
+              <SnowCap />
+              <StringLights />
+            </>
+          )}
           {searchOpen ? (
             <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
               <SearchRoundedIcon className="text-white/70" style={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />

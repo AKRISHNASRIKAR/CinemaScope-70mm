@@ -280,3 +280,11 @@ Films whose best art isn't strong are left out of the home hero. Choices are rem
 - **Import**: `/import` reads Letterboxd/IMDb CSVs (`lib/import/exports.js`, tested in `tests/`), matches on TMDB, and upserts straight into `watch_history`, `reviews` and `watchlist` under RLS.
 - **PWA**: `public/manifest.webmanifest`, `public/sw.js` (registered in production only), `public/offline.html`. Bump `VERSION` in sw.js to clear caches.
 - **Tests**: `node --test tests/` (proxy rules, header sync, CSV import). CI runs them with lint and build (`.github/workflows/ci.yml`).
+
+## Holiday dressing and image loading (December 2026)
+
+- **Holiday season** (`lib/utils/festive.js`): 1 December to 6 January, a Santa hat rides the logo's clapper arm (`components/festive/SantaHat.jsx`, drawn inside the arm's SVG group), snow and string lights sit on the navbar menu and the search page bar (`SnowCap`, `StringLights`), and snow falls over the site (`Snowfall`, a canvas under the navbar). Preview any time with `?festive=on` / `?festive=off` (lasts for the tab). The footer has a "Falling snow" switch; no snow for reduced motion. Colours are the `--color-festive-*` and `--color-bulb-*` tokens.
+- **Search page**: centred heading and bar over a slow glow (`.search-glow`; red and green in the season, gold and blue otherwise), recent searches (`lib/utils/recentSearches.js`, this device only; a search is remembered when submitted, picked, arrived at from the navbar, or one of its results is opened), and "Trending today" posters before any search.
+- **Hero art sizes**: TMDB's full-size stills are 3840 px and about 2 MB, ten times the w1280. `FittedArt` shows a blurred w300 at once, then the w1280; `sharpen` (film page only) swaps in full size later on large, fast screens. The rotating home hero stays on w1280: never put `original` in a srcset there.
+- **Title logos** never time out to text: a shimmer holds their place until the PNG arrives. Text is only for films with no logo, or a failed lookup or image.
+- **Image shimmer**: `main.jsx` marks every image `data-loaded` on load or error; until then every TMDB JPEG gets the shimmer background (globals.css). Opt out with `data-no-shimmer`.

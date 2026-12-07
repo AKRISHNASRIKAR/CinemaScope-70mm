@@ -33,6 +33,16 @@
   --color-tmdb-navy: #0d253f;
   --color-gold-ink:  #7a5d15;         /* gold accent on LIGHT backgrounds only — #c9a843 fails 4.5:1 on --color-section-light */
 
+  /* Holiday season only (lib/utils/festive.js): Santa hat, lights, search glow */
+  --color-festive-red:    #c8102e;
+  --color-festive-shade:  #8e0b20;
+  --color-festive-green:  #0f6b3f;
+  --color-festive-snow:   #f4f7fb;
+  --color-bulb-red:       #ff4d5e;
+  --color-bulb-gold:      #ffc94d;
+  --color-bulb-green:     #3ee07f;
+  --color-bulb-blue:      #4da3ff;
+
   /* Text on dark backgrounds */
   --color-white:       #ffffff;
   --color-muted:       #8a8a8a;     /* metadata, secondary labels */

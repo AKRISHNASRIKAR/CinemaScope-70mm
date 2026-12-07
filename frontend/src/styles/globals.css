@@ -179,6 +179,21 @@ body {
   mask-composite: intersect;
 }
 
+/* FittedArt loads in steps: a blurred few-KB copy, then the still fading
+   in over it. */
+.fitted-art.is-placeholder {
+  filter: blur(18px);
+  transform: scale(1.02);
+}
+
+.fitted-art.is-loading {
+  opacity: 0;
+}
+
+.fitted-art.is-loaded {
+  transition: opacity 450ms ease;
+}
+
 /* Portrait: the whole poster when there's a textless one, otherwise the
    middle of the still. */
 @media (orientation: portrait), (max-width: 47.99rem) {
@@ -588,6 +603,31 @@ body {
 }
 
 /* The same shimmer on the cream bands. */
+/* A shimmer that sits over artwork: translucent, so the art shows through. */
+.skeleton-glass {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.16) 50%, rgba(255, 255, 255, 0.06) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* Every TMDB photo shimmers until it arrives (main.jsx marks each image
+   data-loaded). PNGs are logos with transparency, so they're left alone;
+   art with its own placeholder opts out with data-no-shimmer. */
+img[src*="image.tmdb.org"]:not([data-loaded]):not([data-no-shimmer]):not([src$=".png"]) {
+  background: linear-gradient(90deg, #111111 25%, #1c1c1c 50%, #111111 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+/* A title logo fades in where its shimmer was. */
+.title-logo.is-loaded {
+  animation: title-logo-in 350ms ease both;
+}
+
+@keyframes title-logo-in {
+  from { opacity: 0; }
+}
+
 .skeleton-cream {
   background: linear-gradient(90deg, #e9e9e3 25%, #f0f0ea 50%, #e9e9e3 75%);
   background-size: 200% 100%;
@@ -1065,9 +1105,129 @@ section[id] {
 
 /* ── Search ────────────────────────────────────────────────────── */
 .search-input {
-  height: clamp(3.25rem, 5vw, 4rem);
-  padding: 0 7rem 0 3.6rem;
-  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  height: clamp(3.1rem, 4.4vw, 3.6rem);
+  padding: 0 6.5rem 0 3.4rem;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.search-input:focus {
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.11);
+}
+
+/* The search page opens centred: heading, bar, recent searches. */
+.search-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1.25rem, 2.6vw, 1.9rem);
+}
+
+.search-bar {
+  width: min(100%, 40rem);
+  --cap-inset: 1.5rem;
+}
+
+.search-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.search-recent {
+  width: min(100%, 44rem);
+  margin-top: 0.25rem;
+}
+
+.search-trending {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.4vw, 1.75rem) clamp(0.75rem, 1.6vw, 1.25rem);
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .search-trending {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .search-trending {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* Slow light drifting behind the top of the search page: gold and blue,
+   or red and green in the holiday season. Fades into the page below. */
+.search-glow {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(115vh, 64rem);
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent);
+  mask-image: linear-gradient(to bottom, black 40%, transparent);
+  --glow-1: color-mix(in srgb, var(--color-gold) 26%, transparent);
+  --glow-2: color-mix(in srgb, var(--color-section-mid) 90%, transparent);
+  --glow-3: color-mix(in srgb, var(--color-gold) 14%, transparent);
+}
+
+.search-glow.is-festive {
+  --glow-1: color-mix(in srgb, var(--color-festive-red) 50%, transparent);
+  --glow-2: color-mix(in srgb, var(--color-festive-green) 62%, transparent);
+  --glow-3: color-mix(in srgb, var(--color-festive-red) 30%, transparent);
+}
+
+.search-glow span {
+  position: absolute;
+  width: 72vmax;
+  height: 72vmax;
+  border-radius: 50%;
+  will-change: transform;
+}
+
+.search-glow span:nth-child(1) {
+  left: -22vmax;
+  top: -34vmax;
+  background: radial-gradient(closest-side, var(--glow-1), transparent);
+  animation: glow-drift-a 26s ease-in-out infinite alternate;
+}
+
+.search-glow span:nth-child(2) {
+  right: -26vmax;
+  top: -20vmax;
+  background: radial-gradient(closest-side, var(--glow-2), transparent);
+  animation: glow-drift-b 33s ease-in-out infinite alternate;
+}
+
+.search-glow span:nth-child(3) {
+  left: 18vw;
+  top: 8vmax;
+  width: 56vmax;
+  height: 56vmax;
+  background: radial-gradient(closest-side, var(--glow-3), transparent);
+  animation: glow-drift-c 39s ease-in-out infinite alternate;
+}
+
+@keyframes glow-drift-a {
+  to { transform: translate(22vw, 14vh) scale(1.18); }
+}
+
+@keyframes glow-drift-b {
+  to { transform: translate(-20vw, 18vh) scale(0.88); }
+}
+
+@keyframes glow-drift-c {
+  to { transform: translate(-14vw, -10vh) scale(1.25); }
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -1363,4 +1523,122 @@ section[id] {
   .ticket-actions {
     grid-column: 1 / -1;
   }
+}
+
+/* ── Holiday season (components/festive, lib/utils/festive.js) ─── */
+.santa-hat-cone {
+  fill: var(--color-festive-red);
+}
+
+.santa-hat-shade {
+  fill: var(--color-festive-shade);
+  opacity: 0.6;
+}
+
+.santa-hat-fur {
+  fill: var(--color-festive-snow);
+}
+
+/* Snow along a pill's top edge; inset so it stops where the ends curve. */
+.snow-cap {
+  position: absolute;
+  top: -9px;
+  left: var(--cap-inset, 1rem);
+  right: var(--cap-inset, 1rem);
+  height: 15px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.snow-cap svg {
+  display: block;
+  overflow: visible;
+}
+
+.snow-cap path {
+  fill: var(--color-festive-snow);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.3));
+}
+
+/* Lights hanging just under a pill's bottom edge. */
+.string-lights {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(var(--cap-inset, 1rem) + 0.15rem);
+  right: calc(var(--cap-inset, 1rem) + 0.15rem);
+  height: 18px;
+  pointer-events: none;
+}
+
+.string-lights svg {
+  display: block;
+  overflow: visible;
+}
+
+.string-lights-wire {
+  fill: none;
+  stroke: rgba(30, 48, 36, 0.95);
+  stroke-width: 1;
+}
+
+.string-lights-socket {
+  fill: rgba(40, 56, 44, 1);
+}
+
+.string-lights-bulb {
+  fill: currentColor;
+  filter: drop-shadow(0 0 2.5px currentColor);
+  animation: bulb-twinkle 3s ease-in-out infinite;
+}
+
+.string-lights-bulb.is-red { color: var(--color-bulb-red); }
+.string-lights-bulb.is-gold { color: var(--color-bulb-gold); }
+.string-lights-bulb.is-green { color: var(--color-bulb-green); }
+.string-lights-bulb.is-blue { color: var(--color-bulb-blue); }
+
+@keyframes bulb-twinkle {
+  0%, 40%, 100% { opacity: 1; }
+  55% { opacity: 0.3; }
+  70% { opacity: 0.95; }
+}
+
+/* Falling snow (Snowfall.jsx): over the page, under the navbar. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* The footer's "Falling snow" switch. */
+.snow-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.9rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 150ms ease;
+}
+
+.snow-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--color-white);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.snow-switch.is-on {
+  background: var(--color-gold);
+}
+
+.snow-switch.is-on::after {
+  transform: translateX(0.8rem);
 }
