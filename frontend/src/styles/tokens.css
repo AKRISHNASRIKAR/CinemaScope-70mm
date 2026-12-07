@@ -42,6 +42,10 @@
   --color-bulb-gold:      #ffc94d;
   --color-bulb-green:     #3ee07f;
   --color-bulb-blue:      #4da3ff;
+  --color-pine:           #2f8f4e;
+  --color-pine-dark:      #1d6b38;
+  --color-trunk:          #7a4a28;
+  --color-carrot:         #f2892b;
 
   /* Text on dark backgrounds */
   --color-white:       #ffffff;

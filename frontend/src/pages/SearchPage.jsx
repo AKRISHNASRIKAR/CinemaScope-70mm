@@ -10,6 +10,7 @@ import FilmStillCard from "@/components/sections/FilmStillCard";
 import SEO from "@/components/seo/SEO";
 import ErrorBoundary from "@/components/ui/ErrorBoundary";
 import LazyImage from "@/components/ui/LazyImage";
+import LiquidGlow from "@/components/ui/LiquidGlow";
 import Pagination from "@/components/ui/Pagination";
 import { StillGridSkeleton } from "@/components/ui/Skeletons";
 import TitleLogo from "@/components/ui/TitleLogo";
@@ -20,6 +21,7 @@ import { useSession } from "@/hooks/useSession";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { fetcher, parallelFetcher } from "@/lib/api/fetcher";
 import { forgetSearch, recentSearches, rememberSearch } from "@/lib/utils/recentSearches";
+import { onFocusSearch } from "@/lib/utils/searchFocus";
 import { backdropUrl, posterUrl, profileUrl } from "@/lib/utils/tmdbImage";
 
 const TABS = [
@@ -410,6 +412,19 @@ const SearchPage = () => {
   const festive = useFestive();
   const [recent, setRecent] = useState(recentSearches);
 
+  // The navbar's search icon, pressed on this page: back to the bar, cursor at the end.
+  useEffect(
+    () =>
+      onFocusSearch(() => {
+        const field = inputRef.current;
+        if (!field) return;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        field.focus({ preventScroll: true });
+        field.setSelectionRange(field.value.length, field.value.length);
+      }),
+    []
+  );
+
   // A search arriving from elsewhere (the navbar, a link) counts as made.
   useEffect(() => {
     if (term) setRecent(rememberSearch(term));
@@ -468,11 +483,7 @@ const SearchPage = () => {
         canonicalPath={term ? `/search?q=${q(term)}` : "/search"}
         noIndex={Boolean(term)}
       />
-      <div className={`search-glow ${festive ? "is-festive" : ""}`} aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
+      <LiquidGlow festive={festive} />
       <div className="page-container relative" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(0.5rem, 1.5vw, 1.25rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
         <div className="search-head">
           {/* Only before a search: once there are results, they get the room. */}

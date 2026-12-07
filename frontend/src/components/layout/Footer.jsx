@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { FooterScene } from "@/components/festive/PixelScene";
 import RegionPicker from "@/components/ui/RegionPicker";
 import Clapperboard from "@/components/ui/Clapperboard";
 import { useFestive, useSnowSetting } from "@/hooks/useFestive";
@@ -69,19 +70,23 @@ const SnowSwitch = () => {
 /** The site footer: what's where, and the credits TMDB and JustWatch ask for. */
 const Footer = () => {
   const { isAuthenticated } = useSession();
+  const festive = useFestive();
   const year = new Date().getFullYear();
+  const logo = (
+    <Link to="/" className="inline-flex flex-shrink-0 items-baseline rounded-sm text-white focus-ring" style={{ gap: "0.55rem" }} aria-label="CinemaScope home">
+      <Clapperboard style={{ width: "2.1rem", height: "calc(2.1rem * 0.75)", flexShrink: 0 }} />
+      <span className="font-wordmark font-black italic" style={{ fontSize: "1.55rem", letterSpacing: "-0.025em", lineHeight: 1 }}>
+        CinemaScope
+      </span>
+    </Link>
+  );
 
   return (
     <footer className="w-full bg-base border-t border-white/[0.08]">
       <div className="page-container" style={{ paddingTop: "clamp(2.5rem, 5vw, 4rem)", paddingBottom: "clamp(1.5rem, 2.5vw, 2rem)" }}>
         <div className="grid sm:grid-cols-[minmax(0,1fr)_auto]" style={{ gap: "clamp(2rem, 5vw, 4rem)" }}>
-          <div style={{ maxWidth: "21rem" }}>
-            <Link to="/" className="inline-flex items-baseline rounded-sm text-white focus-ring" style={{ gap: "0.55rem" }} aria-label="CinemaScope home">
-              <Clapperboard style={{ width: "2.1rem", height: "calc(2.1rem * 0.75)", flexShrink: 0 }} />
-              <span className="font-wordmark font-black italic" style={{ fontSize: "1.55rem", letterSpacing: "-0.025em", lineHeight: 1 }}>
-                CinemaScope
-              </span>
-            </Link>
+          <div style={{ maxWidth: festive ? "26rem" : "21rem" }}>
+            {festive ? <FooterScene>{logo}</FooterScene> : logo}
             <p className="font-body text-white/55" style={{ fontSize: "0.9rem", lineHeight: 1.55, marginTop: "1rem" }}>
               Find what is playing tonight, what opens next, and who made it.
             </p>
