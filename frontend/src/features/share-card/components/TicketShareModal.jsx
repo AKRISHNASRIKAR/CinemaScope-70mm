@@ -14,13 +14,15 @@ import { backdropUrl, posterUrl, tmdbImage } from "@/lib/utils/tmdbImage";
 
 import { getFontEmbedCSS } from "../utils/fontEmbed";
 import { cardFileName, copyToClipboard, downloadBlob, shareOrDownload, toDataURL } from "../utils/shareCard";
-import Ticket, { TICKET_SIZES, seatLabel } from "./Ticket";
+import Ticket, { PAPERS as STOCKS, TICKET_SIZES, ratingLabel } from "./Ticket";
 
 const LINE_MAX = 90;
-const PAPERS = [
-  { id: "cream", label: "Cream", swatch: { background: "#f3efe4" } },
-  { id: "gold", label: "Black and gold", swatch: { background: "#111111", boxShadow: "inset 0 0 0 1.5px rgba(201,168,67,0.7)" } },
-];
+/* Every ticket stock, its swatch drawn from the stock itself. */
+const PAPERS = Object.entries(STOCKS).map(([id, stock]) => ({
+  id,
+  label: stock.label,
+  swatch: { background: stock.paper, boxShadow: stock.frame ? `inset 0 0 0 1.5px ${stock.frame}` : "inset 0 0 0 1px rgba(255,255,255,0.15)" },
+}));
 const FORMATS = [
   { id: "square", label: "Square" },
   { id: "story", label: "Story" },
@@ -71,8 +73,8 @@ const ControlLabel = ({ children, htmlFor }) => (
 );
 
 /**
- * TicketShareModal — share a film as a cinema ticket: cream or black and gold,
- * square or story. The poster is always shown whole; the story's still is the
+ * TicketShareModal — share a film as a cinema ticket on one of several
+ * stocks (Ticket's PAPERS), square or story. The poster is always shown whole; the story's still is the
  * one the hero's AI picked. What you see is exactly what gets exported.
  */
 const TicketShareModal = ({ film, onClose }) => {
@@ -87,15 +89,15 @@ const TicketShareModal = ({ film, onClose }) => {
 
   const [paper, setPaper] = useState("cream");
   const [format, setFormat] = useState("square");
-  const [seat, setSeat] = useState(null);
+  const [ticketRating, setTicketRating] = useState(null);
   const [line, setLine] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Start from the rating you gave the film; changing it here only changes the ticket.
   useEffect(() => {
-    if (rating && seat === null) setSeat(rating);
-  }, [rating, seat]);
+    if (rating && ticketRating === null) setTicketRating(rating);
+  }, [rating, ticketRating]);
 
   useEffect(() => {
     if (!dialogRef.current?.open) dialogRef.current?.showModal();
@@ -140,7 +142,7 @@ const TicketShareModal = ({ film, onClose }) => {
   };
 
   const fileName = cardFileName(film.title, format);
-  const shareText = `${film.title}: ${seatLabel(seat)} out of 5 on CinemaScope${line ? `. “${line}”` : ""}`;
+  const shareText = `${film.title}: ${ratingLabel(ticketRating)} out of 5 on CinemaScope${line ? `. “${line}”` : ""}`;
   const onShare = run("Preparing", async (blob) => {
     // The story size goes out as the image alone, so Instagram, Snapchat and
     // WhatsApp offer it as a story; the square carries a caption.
@@ -187,13 +189,13 @@ const TicketShareModal = ({ film, onClose }) => {
         </header>
 
         <Stage format={format}>
-          {(scale) => <Ticket ref={ticketRef} paper={paper} format={format} film={ticketFilm} seat={seat} line={line.trim()} watched={formatWatched(watchedOn)} images={images} scale={scale} />}
+          {(scale) => <Ticket ref={ticketRef} paper={paper} format={format} film={ticketFilm} rating={ticketRating} line={line.trim()} watched={formatWatched(watchedOn)} images={images} scale={scale} />}
         </Stage>
 
         <div className="ticket-controls">
           <div>
             <ControlLabel>Paper</ControlLabel>
-            <div role="radiogroup" aria-label="Paper" className="flex" style={{ gap: "0.5rem" }}>
+            <div role="radiogroup" aria-label="Paper" className="ticket-papers">
               {PAPERS.map((item) => (
                 <button
                   key={item.id}
@@ -229,8 +231,8 @@ const TicketShareModal = ({ film, onClose }) => {
             </div>
           </div>
           <div>
-            <ControlLabel>Your seat</ControlLabel>
-            <StarRating value={seat} onChange={setSeat} label="Your rating on the ticket" size="1.6rem" />
+            <ControlLabel>Your rating</ControlLabel>
+            <StarRating value={ticketRating} onChange={setTicketRating} label="Your rating on the ticket" size="1.6rem" />
           </div>
           <div className="ticket-line">
             <ControlLabel htmlFor="ticket-line">Your line</ControlLabel>

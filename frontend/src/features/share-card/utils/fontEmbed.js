@@ -8,7 +8,7 @@
  * we build the CSS ourselves and hand it over via `fontEmbedCSS`.
  *
  * Only the faces the ticket actually uses, latin subset only:
- *   League Gothic            — title, credits, seat, fields
+ *   League Gothic            — title, credits, rating, fields
  *   Inter 500/600            — labels, your line
  *   Epilogue 900 italic      — the CinemaScope wordmark
  */

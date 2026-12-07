@@ -1570,6 +1570,13 @@ section[id] {
   min-height: 0;
 }
 
+/* The ticket stocks: as many as fit on a row, then the next row. */
+.ticket-papers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .ticket-controls {
   display: grid;
   gap: 1rem;

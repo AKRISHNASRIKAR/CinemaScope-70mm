@@ -7,16 +7,19 @@ import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
 
 export const TICKET_SIZES = { square: [1080, 1080], story: [1080, 1920] };
 
-const PAPERS = {
-  cream: { paper: "#f3efe4", ink: "#141414", accent: "#7a5d15", frame: null, bars: "#141414" },
-  gold: { paper: "#111111", ink: "#ffffff", accent: "#c9a843", frame: "#c9a843", bars: "#c9a843" },
+/* Ticket stocks. `paper` is a CSS background (a gradient works too); `logo`
+   uses the film's title logo (light on dark stocks) instead of type; `sheen`
+   lays a band of light across foil. More stocks are being designed in Figma. */
+export const PAPERS = {
+  cream: { label: "Cream", paper: "#f3efe4", ink: "#141414", accent: "#7a5d15", frame: null, bars: "#141414" },
+  gold: { label: "Black and gold", paper: "#111111", ink: "#ffffff", accent: "#c9a843", frame: "#c9a843", bars: "#c9a843", logo: true, label2: "#c9a843" },
 };
 
 const GOTHIC = "'League Gothic', 'Arial Narrow', sans-serif";
 const INTER = "Inter, system-ui, sans-serif";
 
 /** "4½" from half-star units (1–10). */
-export const seatLabel = (rating) => {
+export const ratingLabel = (rating) => {
   if (!rating) return "—";
   const whole = Math.floor(rating / 2);
   return `${whole || ""}${rating % 2 ? "½" : ""}`;
@@ -70,21 +73,49 @@ const Label = ({ children, color }) => (
   <span style={{ display: "block", fontFamily: INTER, fontWeight: 600, fontSize: 18, letterSpacing: "0.12em", color, opacity: 0.6 }}>{children}</span>
 );
 
+const STAR_PATH = "M12 2.6l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z";
+
+/* Five stars, filled to the rating in half stars. */
+const Stars = ({ rating, size, color, empty }) => (
+  <span style={{ display: "flex", gap: size * 0.12 }}>
+    {[0, 1, 2, 3, 4].map((i) => {
+      const fill = Math.max(0, Math.min(1, ((rating || 0) - i * 2) / 2));
+      return (
+        <span key={i} style={{ position: "relative", width: size, height: size }}>
+          <svg viewBox="0 0 24 24" style={{ position: "absolute", inset: 0, width: size, height: size }}>
+            <path d={STAR_PATH} fill={empty} fillOpacity="0.2" />
+          </svg>
+          {fill > 0 && (
+            <span style={{ position: "absolute", left: 0, top: 0, width: size * fill, height: size, overflow: "hidden" }}>
+              <svg viewBox="0 0 24 24" style={{ width: size, height: size }}>
+                <path d={STAR_PATH} fill={color} />
+              </svg>
+            </span>
+          )}
+        </span>
+      );
+    })}
+  </span>
+);
+
 /**
  * Ticket — props:
- *   paper    — "cream" | "gold"
+ *   paper    — a key of PAPERS
  *   format   — "square" | "story"
  *   film     — { id, title, year, director, runtime }
- *   seat     — your rating in half stars (1–10), or null
+ *   rating   — your rating in half stars (1–10), or null
  *   line     — your line, optional
  *   watched  — "DEC 2, 2026" or null
  *   images   — { poster, still, logo, backdrop } (data URLs for export)
  *   scale    — preview scale; the export captures at 1
  */
-const Ticket = forwardRef(({ paper = "cream", format = "square", film, seat, line, watched, images, scale = 1 }, ref) => {
+const Ticket = forwardRef(({ paper = "cream", format = "square", film, rating, line, watched, images, scale = 1 }, ref) => {
   const [W, H] = TICKET_SIZES[format];
-  const p = PAPERS[paper];
-  const isGold = paper === "gold";
+  const p = PAPERS[paper] ?? PAPERS.cream;
+  // Dark stocks: the film's title logo, and a second colour for small labels.
+  const isGold = Boolean(p.logo);
+  const labelColour = p.label2 ?? p.ink;
+  const emptyStar = p.ink;
   const meta = [film.director && film.director.split(" ").slice(-1)[0], film.year, film.runtime].filter(Boolean).join(" · ").toUpperCase();
   const title = film.title.toUpperCase();
 
@@ -128,6 +159,7 @@ const Ticket = forwardRef(({ paper = "cream", format = "square", film, seat, lin
               boxShadow: "0 40px 90px rgba(0,0,0,0.55)", ...notchMask(true, 736, 28),
             }}
           >
+            {p.sheen && <span style={{ position: "absolute", inset: 0, borderRadius: 26, background: p.sheen }} />}
             {p.frame && <span style={{ position: "absolute", inset: 20, borderRadius: 14, border: `3px solid ${p.frame}`, opacity: 0.45 }} />}
             {/* The whole poster, never cropped */}
             <div style={{ position: "absolute", left: 42, top: 42, width: 363, height: 544, borderRadius: 10, overflow: "hidden", background: "rgba(0,0,0,0.2)" }}>
@@ -157,9 +189,9 @@ const Ticket = forwardRef(({ paper = "cream", format = "square", film, seat, lin
             </div>
             <span style={{ position: "absolute", left: 734, top: 0, bottom: 0 }}><Perforation vertical color={p.ink} /></span>
             <div style={{ position: "absolute", left: 772, top: 60, right: 36, bottom: 42, display: "flex", flexDirection: "column" }}>
-              <Label color={p.ink}>SEAT</Label>
-              <span style={{ fontFamily: GOTHIC, fontSize: 150, lineHeight: 0.95, color: p.accent }}>{seatLabel(seat)}</span>
-              <Label color={p.ink}>OUT OF 5</Label>
+              <Label color={labelColour}>RATING</Label>
+              <span style={{ fontFamily: GOTHIC, fontSize: 150, lineHeight: 0.95, color: p.accent }}>{ratingLabel(rating)}</span>
+              <span style={{ marginTop: 6 }}><Stars rating={rating} size={26} color={p.accent} empty={emptyStar} /></span>
               <span style={{ marginTop: "auto" }}><Barcode id={film.id} height={140} width={148} color={p.bars} /></span>
             </div>
           </div>
@@ -172,6 +204,7 @@ const Ticket = forwardRef(({ paper = "cream", format = "square", film, seat, lin
               boxShadow: "0 50px 110px rgba(0,0,0,0.6)", ...notchMask(false, 1070, 36),
             }}
           >
+            {p.sheen && <span style={{ position: "absolute", inset: 0, borderRadius: 34, background: p.sheen }} />}
             {p.frame && <span style={{ position: "absolute", inset: 28, borderRadius: 20, border: `3px solid ${p.frame}`, opacity: 0.35 }} />}
             {/* The still the hero's AI chose, whole; the poster when there is none */}
             <div style={{ position: "absolute", left: 46, top: 46, right: 46, height: 446, borderRadius: 16, overflow: "hidden", background: "rgba(0,0,0,0.25)", display: "flex", justifyContent: "center" }}>
@@ -193,18 +226,19 @@ const Ticket = forwardRef(({ paper = "cream", format = "square", film, seat, lin
             </div>
             <span style={{ position: "absolute", left: 0, right: 0, top: 1068 }}><Perforation color={isGold ? p.accent : p.ink} /></span>
             <div style={{ position: "absolute", left: 80, top: 1120, display: "flex", flexDirection: "column" }}>
-              <Label color={isGold ? p.accent : p.ink}>SEAT</Label>
-              <span style={{ fontFamily: GOTHIC, fontSize: 200, lineHeight: 0.95, color: p.accent }}>{seatLabel(seat)}</span>
+              <Label color={labelColour}>RATING</Label>
+              <span style={{ fontFamily: GOTHIC, fontSize: 200, lineHeight: 0.95, color: p.accent }}>{ratingLabel(rating)}</span>
+              <span style={{ marginTop: 8 }}><Stars rating={rating} size={44} color={p.accent} empty={emptyStar} /></span>
             </div>
             <div style={{ position: "absolute", left: 470, top: 1130, display: "flex", flexDirection: "column", gap: 20 }}>
               {watched && (
                 <span>
-                  <Label color={isGold ? "#a3a3a3" : p.ink}>WATCHED</Label>
+                  <Label color={labelColour}>WATCHED</Label>
                   <span style={{ fontFamily: GOTHIC, fontSize: 44, color: p.ink }}>{watched}</span>
                 </span>
               )}
               <span>
-                <Label color={isGold ? "#a3a3a3" : p.ink}>NO.</Label>
+                <Label color={labelColour}>NO.</Label>
                 <span style={{ fontFamily: GOTHIC, fontSize: 44, color: p.ink }}>{film.id}</span>
               </span>
             </div>
