@@ -162,7 +162,7 @@ const Header = () => {
   };
   useEffect(() => {
     if (searchOpen || menuWidth == null) return undefined;
-    const timer = setTimeout(() => setMenuWidth(null), 600);
+    const timer = setTimeout(() => setMenuWidth(null), 900);
     return () => clearTimeout(timer);
   }, [searchOpen, menuWidth]);
 
@@ -190,7 +190,12 @@ const Header = () => {
   };
 
   const onKeyDown = (event) => {
-    if (event.key === "Escape") return closeSearch();
+    if (event.key === "Escape") {
+      closeSearch();
+      // The field goes inert; keep the keyboard where it was.
+      requestAnimationFrame(() => menuRef.current?.querySelector('button[aria-label="Search"]')?.focus());
+      return undefined;
+    }
     if (!showSuggestions || !optionCount) return undefined;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -251,33 +256,10 @@ const Header = () => {
             </>
           )}
           <div className="nav-menu-body">
-            {searchOpen ? (
-              <form role="search" onSubmit={submit} className="nav-search">
-                <label className="nav-search-field">
-                  <SearchRoundedIcon className="flex-shrink-0 text-white/70" style={{ fontSize: "1.2rem" }} aria-hidden />
-                  <input
-                    ref={inputRef}
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onKeyDown={onKeyDown}
-                    placeholder="Search films and people"
-                    aria-label="Search films and people"
-                    role="combobox"
-                    aria-autocomplete="list"
-                    aria-expanded={showSuggestions}
-                    aria-controls={showSuggestions ? listId : undefined}
-                    aria-activedescendant={showSuggestions && active >= 0 && active < optionCount ? `${listId}-${active}` : undefined}
-                    enterKeyHint="search"
-                    className="nav-search-input min-w-0 flex-1 bg-transparent font-body text-white placeholder-white/50 outline-none"
-                  />
-                </label>
-                <IconButton label="Close search" onClick={closeSearch}>
-                  <CloseRoundedIcon style={{ fontSize: "1.2rem" }} />
-                </IconButton>
-              </form>
-            ) : (
-              <div className="nav-links">
+            {/* Both stay mounted so they can cross-fade while the pill changes width:
+                the links (in the flow, they set the closed width) dissolve as the
+                search bar, laid over them, fades in; and back on closing. */}
+            <div className="nav-links" inert={searchOpen ? "" : undefined} aria-hidden={searchOpen || undefined}>
                 {LINKS.map(({ to, label, Icon, end }) => {
                   const active = Boolean(matchPath({ path: to, end: Boolean(end) }, pathname));
                   return (
@@ -318,7 +300,30 @@ const Header = () => {
                   )}
                 </Link>
               </div>
-            )}
+            <form role="search" onSubmit={submit} className="nav-search" inert={searchOpen ? undefined : ""} aria-hidden={!searchOpen || undefined}>
+                <label className="nav-search-field">
+                  <SearchRoundedIcon className="flex-shrink-0 text-white/70" style={{ fontSize: "1.2rem" }} aria-hidden />
+                  <input
+                    ref={inputRef}
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder="Search films and people"
+                    aria-label="Search films and people"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showSuggestions}
+                    aria-controls={showSuggestions ? listId : undefined}
+                    aria-activedescendant={showSuggestions && active >= 0 && active < optionCount ? `${listId}-${active}` : undefined}
+                    enterKeyHint="search"
+                    className="nav-search-input min-w-0 flex-1 bg-transparent font-body text-white placeholder-white/50 outline-none"
+                  />
+                </label>
+                <IconButton label="Close search" onClick={closeSearch}>
+                  <CloseRoundedIcon style={{ fontSize: "1.2rem" }} />
+                </IconButton>
+              </form>
           </div>
           {/* Outside the body, which clips: the panel hangs below the bar at its width. */}
           {showSuggestions && (

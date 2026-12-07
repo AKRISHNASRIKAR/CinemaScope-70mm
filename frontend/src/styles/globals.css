@@ -536,11 +536,19 @@ body {
   --search-open-w: min(38.75rem, calc(100vw - 2 * var(--nav-edge-x)));
 }
 
+/* One slow, even change: the pill widens while the menu icons dissolve and
+   the search bar fades in over them; closing runs it backwards. */
+:root {
+  --search-morph: 650ms;
+  --search-ease: cubic-bezier(0.33, 0, 0.2, 1);
+}
+
 .nav-menu {
-  transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width var(--search-morph) var(--search-ease);
 }
 
 .nav-menu-body {
+  position: relative;
   display: flex;
   justify-content: flex-end;
   overflow: hidden;
@@ -553,16 +561,34 @@ body {
   flex-shrink: 0;
   align-items: center;
   gap: 0.15rem;
-  animation: nav-content-in 240ms ease both;
+  /* Closing: they come back while the pill narrows. */
+  transition:
+    opacity 450ms ease 200ms,
+    filter 450ms ease 200ms;
+}
+
+.nav-menu.is-searching .nav-links {
+  opacity: 0;
+  filter: blur(4px);
+  /* Opening: they go first, as the pill starts to widen. */
+  transition:
+    opacity 320ms ease,
+    filter 320ms ease;
 }
 
 .nav-search {
+  position: absolute;
+  inset: 0.25rem;
   display: flex;
-  flex: 1;
-  min-width: 0;
   align-items: center;
   gap: 0.25rem;
-  animation: nav-content-in 260ms ease 60ms both;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.nav-menu.is-searching .nav-search {
+  opacity: 1;
+  transition: opacity 450ms ease 180ms;
 }
 
 .nav-search-field {
@@ -590,10 +616,6 @@ body {
   padding: 0;
 }
 
-@keyframes nav-content-in {
-  from { opacity: 0; }
-}
-
 /* Not enough room for the logo beside the open bar: it fades out of the
    row, which the bar then takes. */
 @media (max-width: 64rem) {
@@ -602,6 +624,9 @@ body {
     opacity: 0;
     transform: translateX(-0.5rem);
     pointer-events: none;
+    transition:
+      transform var(--search-morph) var(--search-ease),
+      opacity 400ms ease;
   }
 }
 
@@ -1496,7 +1521,7 @@ section[id] {
 .nav-brand {
   transition:
     transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 220ms ease,
+    opacity 400ms ease,
     background-color 200ms ease;
 }
 
