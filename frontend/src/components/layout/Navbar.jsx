@@ -42,14 +42,17 @@ const Clapperboard = ({ festive }) => (
 );
 
 /**
- * The clapperboard claps, "CinemaScope" lights up beside it, goes dark, and
- * the board opens to clap again (.brand-mark in globals.css). Visitors who
- * prefer reduced motion get the board and the name, still.
+ * The clapperboard claps with a jolt, "CinemaScope" slides out from behind
+ * it, holds, and slides back in while the arm slowly lifts; then it claps
+ * again (.brand-* in globals.css). The pill around it grows and shrinks with
+ * the name. Reduced motion: the board and the name, still.
  */
 const BrandMark = ({ festive }) => (
   <span className="brand-mark text-white" aria-hidden>
     <Clapperboard festive={festive} />
-    <span className="brand-name font-wordmark font-black italic">CinemaScope</span>
+    <span className="brand-reveal">
+      <span className="brand-name font-wordmark font-black italic">CinemaScope</span>
+    </span>
   </span>
 );
 

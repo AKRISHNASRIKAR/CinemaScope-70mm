@@ -453,16 +453,22 @@ body {
   padding: 0 var(--band-gutter) 1rem;
 }
 
-/* ── Navbar ──────────────────────────────────────────────────────
-   One 8 s loop: the clapperboard claps, the name lights up, holds, goes
-   dark, and the arm swings open ready to clap again. The name keeps its
-   space throughout, so nothing beside it moves.
+/* ── Navbar logo ─────────────────────────────────────────────────
+   One loop: the arm slams shut and the board jolts; "CinemaScope" shoots
+   out from behind the board (its column grows from nothing, so the pill
+   grows with it), holds, and slides back in as the arm slowly lifts; then
+   the arm slams again. All four animations share --brand-loop so they stay
+   in step. With reduced motion none of them run: the base styles are the
+   board shut and the name showing.
 ─────────────────────────────────────────────────────────────────── */
+:root {
+  --brand-loop: 7s;
+}
+
 .brand-mark {
   display: inline-flex;
   /* An SVG's baseline is its bottom edge: the board sits on the text's line. */
   align-items: baseline;
-  gap: 0.55rem;
   white-space: nowrap;
 }
 
@@ -471,55 +477,87 @@ body {
   width: 2.2rem;
   height: calc(2.2rem * 384 / 512);
   overflow: visible;
+  transform-origin: 50% 100%;
+  animation: brand-jolt var(--brand-loop) linear infinite;
 }
 
 .brand-clapper-arm {
   transform-box: view-box;
   transform-origin: 0 96px;
-  animation: brand-clap 8s var(--ease-snap) infinite;
+  animation: brand-clap var(--brand-loop) infinite;
+}
+
+/* The name's column: 0fr hides it and takes no room; 1fr is its full width. */
+.brand-reveal {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin-left: 0.55rem;
+  overflow: hidden;
+  /* Room for the italic's overhang and the glow inside the clip. */
+  padding: 0.2em 0.15em 0.2em 0;
+  margin-block: -0.2em;
+  animation: brand-reveal var(--brand-loop) infinite;
 }
 
 /* Same type as the original wordmark. */
 .brand-name {
+  min-width: 0;
   font-size: clamp(1.1rem, 2.2vw, 1.5rem);
   line-height: 1;
   letter-spacing: -0.025em;
-  animation: brand-light 8s linear infinite;
+  animation: brand-slide var(--brand-loop) infinite;
 }
 
+/* Arm: slams shut, bounces once, stays shut, then lifts slowly as the
+   name goes back in, and waits open for the next clap. */
 @keyframes brand-clap {
-  0% { transform: rotate(-24deg); }
-  7% { transform: rotate(0deg); }
-  9% { transform: rotate(-5deg); }
-  11%, 86% { transform: rotate(0deg); }
-  97%, 100% { transform: rotate(-24deg); }
+  0% { transform: rotate(-26deg); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  5% { transform: rotate(0deg); animation-timing-function: ease-out; }
+  6.5% { transform: rotate(-4deg); animation-timing-function: ease-in; }
+  8% { transform: rotate(0deg); }
+  70% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+  92%, 100% { transform: rotate(-26deg); }
 }
 
-/* Lights up with a flicker and a flash of glow, like a lamp striking. */
-@keyframes brand-light {
-  0%, 11% { opacity: 0; text-shadow: none; }
-  13% { opacity: 0.8; text-shadow: 0 0 14px rgba(255, 255, 255, 0.9); }
-  14% { opacity: 0.25; }
-  16% { opacity: 1; text-shadow: 0 0 18px rgba(255, 255, 255, 0.85); }
-  24%, 74% { opacity: 1; text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
-  82%, 100% { opacity: 0; text-shadow: none; }
+/* The whole board takes the hit: squashes, then shudders to a stop. */
+@keyframes brand-jolt {
+  0%, 4.9% { transform: none; }
+  5% { transform: translateY(1px) scale(1.07, 0.92); }
+  5.8% { transform: translateX(-1.6px) rotate(-2.5deg); }
+  6.6% { transform: translateX(1.4px) rotate(2deg); }
+  7.4% { transform: translateX(-0.9px) rotate(-1deg); }
+  8.2% { transform: translateX(0.4px) rotate(0.4deg); }
+  9%, 100% { transform: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .brand-name {
-    opacity: 1;
-  }
+/* The name's room: none until the clap, opens fast, closes as it leaves. */
+@keyframes brand-reveal {
+  0%, 6% { grid-template-columns: 0fr; margin-left: 0; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  15% { grid-template-columns: 1fr; margin-left: 0.55rem; }
+  68% { grid-template-columns: 1fr; margin-left: 0.55rem; animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.2); }
+  79%, 100% { grid-template-columns: 0fr; margin-left: 0; }
 }
 
-/* Phones: no room for the name beside the menu, so the clapperboard stays. */
+/* The name itself slides out from behind the board with a flash, and back. */
+@keyframes brand-slide {
+  0%, 6% { transform: translateX(-100%); opacity: 0; text-shadow: none; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  15% { transform: none; opacity: 1; text-shadow: 0 0 16px rgba(255, 255, 255, 0.75); }
+  24% { text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+  68% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.2); }
+  79%, 100% { transform: translateX(-100%); opacity: 0; }
+}
+
+/* Phones: no room for the name beside the menu; the board still claps. */
 @media (max-width: 34rem) {
-  .brand-clapper-arm {
-    animation: none;
-  }
-
-  .brand-name {
+  .brand-reveal {
     display: none;
   }
+}
+
+/* Tailwind isn't generating ml-auto here; this keeps the menu on the right
+   even when the logo leaves the row (search open on narrow screens). */
+.nav-menu {
+  margin-left: auto;
 }
 
 .nav-item:focus-visible {
