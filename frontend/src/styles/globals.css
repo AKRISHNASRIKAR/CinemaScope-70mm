@@ -493,7 +493,7 @@ body {
   grid-template-columns: 1fr;
   margin-left: 0.55rem;
   overflow: hidden;
-  /* Room for the italic's overhang and the glow inside the clip. */
+  /* Room for the italic's overhang inside the clip. */
   padding: 0.2em 0.15em 0.2em 0;
   margin-block: -0.2em;
   animation: brand-reveal var(--brand-loop) infinite;
@@ -538,11 +538,10 @@ body {
   79%, 100% { grid-template-columns: 0fr; margin-left: 0; }
 }
 
-/* The name itself slides out from behind the board with a flash, and back. */
+/* The name itself slides out from behind the board, and back. */
 @keyframes brand-slide {
-  0%, 6% { transform: translateX(-100%); opacity: 0; text-shadow: none; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
-  15% { transform: none; opacity: 1; text-shadow: 0 0 16px rgba(255, 255, 255, 0.75); }
-  24% { text-shadow: 0 0 0 rgba(255, 255, 255, 0); }
+  0%, 6% { transform: translateX(-100%); opacity: 0; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }
+  15% { transform: none; opacity: 1; }
   68% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.75, 0.2); }
   79%, 100% { transform: translateX(-100%); opacity: 0; }
 }
