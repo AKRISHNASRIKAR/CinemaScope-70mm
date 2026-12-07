@@ -66,7 +66,7 @@ const FilmTopResult = ({ film }) => {
     saved ? removeFromWatchlist(film.id) : addToWatchlist({ tmdb_id: film.id, title: film.title, poster_path: film.poster_path });
 
   return (
-    <article className="search-top relative isolate overflow-hidden rounded-card bg-surface">
+    <article className={`search-top relative isolate overflow-hidden rounded-card bg-surface ${film.backdrop_path ? "" : "is-plain"}`}>
       {film.backdrop_path && (
         <img src={backdropUrl(film.backdrop_path, "w1280")} alt="" className="search-top-art" {...{ fetchpriority: "high" }} />
       )}
@@ -179,7 +179,8 @@ const AllResults = ({ term, onTab }) => {
   const top = (multi?.results ?? []).find((item) => item.media_type === "movie" || item.media_type === "person");
   const films = (movies?.results ?? []).filter((film) => film.id !== top?.id);
   const withArt = films.filter((film) => film.backdrop_path).slice(0, 3);
-  const more = films.filter((film) => !withArt.includes(film)).slice(0, 6);
+  // With no stills to show, the list has the whole row, so it can run longer.
+  const more = films.filter((film) => !withArt.includes(film)).slice(0, withArt.length ? 6 : 9);
   const persons = (people?.results ?? []).filter((person) => person.id !== top?.id).slice(0, 8);
 
   const peopleSection = persons.length > 0 && (
@@ -234,7 +235,7 @@ const AllResults = ({ term, onTab }) => {
       {films.length > 0 && (
         <section aria-label="Films">
           <SectionHead title="Films" total={movies.total_results} onAll={() => onTab("films")} allLabel="All films" />
-          <div className="search-films">
+          <div className={`search-films ${withArt.length ? "" : "is-list-only"}`}>
             <div className="search-films-cards">
               {withArt.map((film) => (
                 <FilmStillCard key={film.id} film={film} />
@@ -294,6 +295,61 @@ const TabCounts = ({ term, children }) => {
   const { data } = useSWR(term ? [movieSearch(term), personSearch(term)] : null, parallelFetcher);
   return children(data ? { films: data[0]?.total_results, people: data[1]?.total_results } : {});
 };
+
+/* ── While results load: the same shapes as the results ─────────── */
+const Bar = ({ width, height = "0.8rem", style }) => (
+  <span className="skeleton block rounded" style={{ width, height, ...style }} />
+);
+
+const PeopleSkeleton = ({ count }) => (
+  <div className="search-people">
+    {Array.from({ length: count }, (_, i) => (
+      <div key={i} className="flex items-center" style={{ gap: "0.85rem" }}>
+        <span className="skeleton block flex-shrink-0 rounded-full" style={{ width: "4.5rem", height: "4.5rem" }} />
+        <span className="flex-1">
+          <Bar width="70%" />
+          <Bar width="40%" height="0.7rem" style={{ marginTop: "0.45rem" }} />
+        </span>
+      </div>
+    ))}
+  </div>
+);
+
+const AllResultsSkeleton = () => (
+  <div className="flex flex-col" style={{ gap: "clamp(2.5rem, 5vw, 3.75rem)" }} aria-hidden>
+    <section>
+      <Bar width="4.5rem" style={{ marginBottom: "0.75rem" }} />
+      <div className="skeleton rounded-card" style={{ minHeight: "clamp(16rem, 36vw, 30rem)" }} />
+    </section>
+    <section>
+      <Bar width="7rem" height="1.6rem" style={{ marginBottom: "1.25rem" }} />
+      <div className="search-films">
+        <div className="search-films-cards">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i}>
+              <span className="skeleton block rounded-card" style={{ aspectRatio: "16 / 9" }} />
+              <Bar width="65%" style={{ marginTop: "0.75rem" }} />
+              <Bar width="40%" height="0.7rem" style={{ marginTop: "0.45rem" }} />
+            </div>
+          ))}
+        </div>
+        <div>
+          <Bar width="6rem" style={{ marginBottom: "0.9rem" }} />
+          {Array.from({ length: 6 }, (_, i) => (
+            <Bar key={i} width={`${85 - (i % 3) * 15}%`} style={{ margin: "0 0 1.15rem" }} />
+          ))}
+        </div>
+      </div>
+    </section>
+    <section>
+      <Bar width="7rem" height="1.6rem" style={{ marginBottom: "1.25rem" }} />
+      <PeopleSkeleton count={4} />
+    </section>
+  </div>
+);
+
+const resultsSkeleton = (type) =>
+  type === "all" ? <AllResultsSkeleton /> : type === "people" ? <div aria-hidden><PeopleSkeleton count={12} /></div> : <StillGridSkeleton count={20} />;
 
 /* ── Before searching: recent searches, then what's trending ────── */
 const RecentSearches = ({ terms, onPick, onForget }) =>
@@ -417,9 +473,10 @@ const SearchPage = () => {
         <span />
         <span />
       </div>
-      <div className="page-container relative" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(1.75rem, 4vw, 3.25rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+      <div className="page-container relative" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(0.5rem, 1.5vw, 1.25rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
         <div className="search-head">
-          <h1 className="text-center font-wordmark font-black text-white" style={{ fontSize: "clamp(1.75rem, 3.6vw, 2.75rem)", letterSpacing: "-0.04em", lineHeight: 1.05 }}>
+          {/* Only before a search: once there are results, they get the room. */}
+          <h1 className={term ? "sr-only" : "text-center font-wordmark font-black text-white"} style={term ? undefined : { fontSize: "clamp(1.5rem, 2.8vw, 2.15rem)", letterSpacing: "-0.04em", lineHeight: 1.05 }}>
             {festive ? "Find a film for the holidays" : "Find tonight’s film"}
           </h1>
           <form role="search" onSubmit={submit} className="search-bar relative flex items-center">
@@ -469,7 +526,7 @@ const SearchPage = () => {
               )}
             </TabCounts>
             <ErrorBoundary key={`${term}-${type}-${page}`}>
-              <Suspense fallback={<StillGridSkeleton count={type === "all" ? 4 : 20} />}>
+              <Suspense fallback={resultsSkeleton(type)}>
                 <div onClickCapture={onResultClick}>
                   {type === "all" ? <AllResults term={term} onTab={onTab} /> : <ListResults term={term} type={type} page={page} onPage={onPage} />}
                 </div>
@@ -477,7 +534,7 @@ const SearchPage = () => {
             </ErrorBoundary>
           </>
         ) : (
-          <div style={{ marginTop: "clamp(2.75rem, 6vw, 4.5rem)" }}>
+          <div style={{ marginTop: "clamp(2rem, 4vw, 3rem)" }}>
             <ErrorBoundary>
               <Suspense fallback={<div className="search-trending" aria-hidden>{Array.from({ length: 10 }, (_, i) => <span key={i} className="skeleton block rounded-card" style={{ aspectRatio: "2 / 3" }} />)}</div>}>
                 <TrendingToday />

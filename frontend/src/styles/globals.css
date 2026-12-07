@@ -1262,7 +1262,7 @@ section[id] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1.25rem, 2.6vw, 1.9rem);
+  gap: clamp(1rem, 2vw, 1.4rem);
 }
 
 .search-bar {
@@ -1375,6 +1375,11 @@ section[id] {
   display: grid;
 }
 
+/* A top result with no still: just its text, no empty frame. */
+.search-top.is-plain {
+  min-height: 0 !important;
+}
+
 .search-top-art {
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -1454,6 +1459,11 @@ section[id] {
 .search-films {
   display: grid;
   gap: 1.5rem;
+}
+
+/* No stills among the films: the list takes the row. */
+.search-films.is-list-only {
+  grid-template-columns: minmax(0, 1fr) !important;
 }
 
 .search-films-cards {
