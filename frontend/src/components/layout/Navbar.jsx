@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, matchPath, useLocation, useNavigate } from "react-router-dom";
 import { CloseRoundedIcon, CompareArrowsRoundedIcon, HomeRoundedIcon, PersonOutlineRoundedIcon, SearchRoundedIcon } from "@/components/ui/icons";
 import { CLAPPER_PATH } from "@/components/ui/Clapperboard";
@@ -75,7 +76,7 @@ const Header = () => {
   const { pathname } = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(-1);
+  const [active, setActive] = useState(0);
   const suggestions = useSearchSuggestions(searchOpen ? query : "");
   const listId = "nav-search-suggestions";
   const showSuggestions = searchOpen && suggestions.ready;
@@ -121,14 +122,52 @@ const Header = () => {
   // A new page starts with the logo showing.
   useEffect(() => setBrandHidden(false), [pathname]);
 
+  /* The menu pill widens into the search bar and narrows back. Width can't
+     transition to or from auto, so it is held at the measured width while it
+     changes, and let go (auto) once closed. */
+  const menuRef = useRef(null);
+  const closedWidth = useRef(0);
+  const openRef = useRef(false);
+  const [menuWidth, setMenuWidth] = useState(null);
+
+  const openSearch = () => {
+    const menu = menuRef.current;
+    closedWidth.current = menu?.offsetWidth ?? 0;
+    openRef.current = true;
+    // Render the open bar now so the input can take focus inside this click:
+    // phones only raise the keyboard for a focus the tap itself caused.
+    flushSync(() => {
+      setMenuWidth(`${closedWidth.current}px`);
+      setSearchOpen(true);
+    });
+    inputRef.current?.focus();
+    // Two frames: the measured width has to be painted before the change starts.
+    requestAnimationFrame(() => requestAnimationFrame(() => openRef.current && setMenuWidth("var(--search-open-w)")));
+  };
+
+  // Narrowing goes from the open width straight to the remembered one: both
+  // are lengths, so it transitions.
   const closeSearch = useCallback(() => {
+    if (openRef.current) setMenuWidth(`${closedWidth.current}px`);
+    openRef.current = false;
     setSearchOpen(false);
     setQuery("");
-    setActive(-1);
+    setActive(0);
   }, []);
 
-  // New results: nothing highlighted until the arrow keys are used.
-  useEffect(() => setActive(-1), [suggestions.term]);
+  /* Back to its natural width once it has finished narrowing (or straight
+     away, when motion is reduced and nothing transitions). */
+  const onMenuTransitionEnd = (event) => {
+    if (event.target === event.currentTarget && event.propertyName === "width" && !searchOpen) setMenuWidth(null);
+  };
+  useEffect(() => {
+    if (searchOpen || menuWidth == null) return undefined;
+    const timer = setTimeout(() => setMenuWidth(null), 600);
+    return () => clearTimeout(timer);
+  }, [searchOpen, menuWidth]);
+
+  // New results: the top result is highlighted, so Enter opens it.
+  useEffect(() => setActive(0), [suggestions.term]);
 
   // A click anywhere outside the bar closes the search.
   useEffect(() => {
@@ -140,10 +179,6 @@ const Header = () => {
 
   // A new page starts with the search closed.
   useEffect(closeSearch, [pathname, closeSearch]);
-
-  useEffect(() => {
-    if (searchOpen) inputRef.current?.focus();
-  }, [searchOpen]);
 
   const submit = (event) => {
     event.preventDefault();
@@ -183,10 +218,11 @@ const Header = () => {
       style={{ padding: "var(--nav-edge-y) var(--nav-edge-x)" }}
     >
       <nav aria-label="Main" className="flex items-center justify-between" style={{ gap: "0.75rem" }}>
-        {/* Every page but home leads with a back arrow; on phones the pill gives way to an open search. */}
+        {/* Every page but home leads with a back arrow. Where there isn't room
+            for both, the logo fades while the search bar is open. */}
         <div
           className={`nav-brand pointer-events-auto flex flex-shrink-0 items-center rounded-full ${showBack ? glass : "border border-transparent"} ${
-            searchOpen ? "max-sm:hidden" : ""
+            searchOpen ? "is-searching" : ""
           } ${brandHidden && !searchOpen ? "is-hidden" : ""}`}
           inert={brandHidden && !searchOpen ? "" : undefined}
           style={{ height: "2.9rem", gap: "0.2rem", padding: showBack ? "0 var(--nav-logo-pad, 0.85rem) 0 0.3rem" : "0 var(--nav-logo-pad, 0.85rem)" }}
@@ -202,89 +238,99 @@ const Header = () => {
           </Link>
         </div>
 
-        <div className={`nav-menu pointer-events-auto relative ml-auto flex items-center rounded-full ${glass}`} style={{ padding: "0.25rem", gap: "0.15rem" }}>
+        <div
+          ref={menuRef}
+          className={`nav-menu pointer-events-auto relative ml-auto rounded-full ${glass} ${searchOpen ? "is-searching" : ""}`}
+          style={{ width: menuWidth ?? undefined }}
+          onTransitionEnd={onMenuTransitionEnd}
+        >
           {festive && (
             <>
               <SnowCap />
               <StringLights />
             </>
           )}
-          {searchOpen ? (
-            <form role="search" onSubmit={submit} className="flex items-center" style={{ gap: "0.15rem" }}>
-              <SearchRoundedIcon className="text-white/70" style={{ fontSize: "1.25rem", marginLeft: "0.6rem" }} aria-hidden />
-              <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={onKeyDown}
-                placeholder="Search films and people"
-                aria-label="Search films and people"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={showSuggestions}
-                aria-controls={showSuggestions ? listId : undefined}
-                aria-activedescendant={showSuggestions && active >= 0 ? `${listId}-${active}` : undefined}
-                className="nav-search-input bg-transparent font-body text-white placeholder-white/55 outline-none"
-                style={{ fontSize: "0.92rem", padding: "0.5rem 0.4rem" }}
-              />
-              <IconButton label="Close search" onClick={closeSearch}>
-                <CloseRoundedIcon style={{ fontSize: "1.2rem" }} />
-              </IconButton>
-              {showSuggestions && (
-                <SearchSuggestions
-                  id={listId}
-                  items={suggestions.items}
-                  total={suggestions.total}
-                  term={suggestions.term}
-                  active={active}
-                  isLoading={suggestions.isLoading}
-                  onPick={closeSearch}
-                />
-              )}
-            </form>
-          ) : (
-            <>
-              {LINKS.map(({ to, label, Icon, end }) => {
-                const active = Boolean(matchPath({ path: to, end: Boolean(end) }, pathname));
-                return (
-                  <Link
-                    key={to}
-                    to={to}
-                    aria-current={active ? "page" : undefined}
-                    aria-label={label}
-                    className={`nav-item flex items-center rounded-full font-body font-medium transition-colors duration-fast ${
-                      active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
-                    }`}
-                    style={{ height: "2.35rem", padding: "0 var(--nav-item-pad, 0.95rem)", gap: "0.4rem", fontSize: "0.88rem" }}
-                  >
-                    <Icon style={{ fontSize: "1.15rem" }} />
-                    <span className="hidden sm:inline">{label}</span>
-                  </Link>
-                );
-              })}
-              <span aria-hidden className="bg-white/15" style={{ width: "1px", height: "1.25rem", margin: "0 0.3rem" }} />
-              <IconButton label="Search" onClick={() => setSearchOpen(true)}>
-                <SearchRoundedIcon style={{ fontSize: "1.3rem" }} />
-              </IconButton>
-              <Link
-                to={isAuthenticated ? "/profile" : "/login"}
-                aria-label={isAuthenticated ? "Your profile" : "Sign in"}
-                className="nav-item flex flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-fast hover:bg-white/10 hover:text-white"
-                style={{ width: "2.35rem", height: "2.35rem" }}
-              >
-                {isAuthenticated && user?.user_metadata?.avatar_url ? (
-                  <img
-                    src={user.user_metadata.avatar_url}
-                    alt=""
-                    className="rounded-full object-cover"
-                    style={{ width: "1.75rem", height: "1.75rem" }}
+          <div className="nav-menu-body">
+            {searchOpen ? (
+              <form role="search" onSubmit={submit} className="nav-search">
+                <label className="nav-search-field">
+                  <SearchRoundedIcon className="flex-shrink-0 text-white/70" style={{ fontSize: "1.2rem" }} aria-hidden />
+                  <input
+                    ref={inputRef}
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onKeyDown={onKeyDown}
+                    placeholder="Search films and people"
+                    aria-label="Search films and people"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded={showSuggestions}
+                    aria-controls={showSuggestions ? listId : undefined}
+                    aria-activedescendant={showSuggestions && active >= 0 && active < optionCount ? `${listId}-${active}` : undefined}
+                    enterKeyHint="search"
+                    className="nav-search-input min-w-0 flex-1 bg-transparent font-body text-white placeholder-white/50 outline-none"
                   />
-                ) : (
-                  <PersonOutlineRoundedIcon style={{ fontSize: "1.3rem" }} />
-                )}
-              </Link>
-            </>
+                </label>
+                <IconButton label="Close search" onClick={closeSearch}>
+                  <CloseRoundedIcon style={{ fontSize: "1.2rem" }} />
+                </IconButton>
+              </form>
+            ) : (
+              <div className="nav-links">
+                {LINKS.map(({ to, label, Icon, end }) => {
+                  const active = Boolean(matchPath({ path: to, end: Boolean(end) }, pathname));
+                  return (
+                    <Link
+                      key={to}
+                      to={to}
+                      aria-current={active ? "page" : undefined}
+                      aria-label={label}
+                      className={`nav-item flex flex-shrink-0 items-center rounded-full font-body font-medium transition-colors duration-fast ${
+                        active ? "bg-white text-black" : "text-white/80 hover:bg-white/10 hover:text-white"
+                      }`}
+                      style={{ height: "2.35rem", padding: "0 var(--nav-item-pad, 0.95rem)", gap: "0.4rem", fontSize: "0.88rem" }}
+                    >
+                      <Icon style={{ fontSize: "1.15rem" }} />
+                      <span className="hidden sm:inline">{label}</span>
+                    </Link>
+                  );
+                })}
+                <span aria-hidden className="flex-shrink-0 bg-white/15" style={{ width: "1px", height: "1.25rem", margin: "0 0.3rem" }} />
+                <IconButton label="Search" onClick={openSearch}>
+                  <SearchRoundedIcon style={{ fontSize: "1.3rem" }} />
+                </IconButton>
+                <Link
+                  to={isAuthenticated ? "/profile" : "/login"}
+                  aria-label={isAuthenticated ? "Your profile" : "Sign in"}
+                  className="nav-item flex flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors duration-fast hover:bg-white/10 hover:text-white"
+                  style={{ width: "2.35rem", height: "2.35rem" }}
+                >
+                  {isAuthenticated && user?.user_metadata?.avatar_url ? (
+                    <img
+                      src={user.user_metadata.avatar_url}
+                      alt=""
+                      className="rounded-full object-cover"
+                      style={{ width: "1.75rem", height: "1.75rem" }}
+                    />
+                  ) : (
+                    <PersonOutlineRoundedIcon style={{ fontSize: "1.3rem" }} />
+                  )}
+                </Link>
+              </div>
+            )}
+          </div>
+          {/* Outside the body, which clips: the panel hangs below the bar at its width. */}
+          {showSuggestions && (
+            <SearchSuggestions
+              id={listId}
+              items={suggestions.items}
+              total={suggestions.total}
+              term={suggestions.term}
+              active={active}
+              isLoading={suggestions.isLoading}
+              onPick={closeSearch}
+            />
           )}
         </div>
       </nav>

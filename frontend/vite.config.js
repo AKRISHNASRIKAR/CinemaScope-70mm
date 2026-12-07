@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
   //   TMDB_DEV_PROXY unset → call TMDB directly with TMDB_API_KEY.
   const remoteProxy = env.TMDB_DEV_PROXY ? new URL(env.TMDB_DEV_PROXY.replace(/\/$/, "")) : null;
   const tmdbKey = env.TMDB_API_KEY || "";
+  const heroArtOrigin = env.HERO_ART_DEV_ORIGIN || "https://cscope.pages.dev";
 
   const rewriteTmdbPath = (requestPath) => {
     const url = new URL(requestPath, "http://localhost");
@@ -47,11 +48,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        // The daily hero-art choices, from the deployed site. Without a
-        // deployed origin the page just checks art on the device.
-        ...(remoteProxy && {
-          "/api/hero-art": { target: remoteProxy.origin, changeOrigin: true },
-        }),
+        // The daily hero-art choices, from the deployed site (not the TMDB
+        // proxy's host, which may be somewhere else). HERO_ART_DEV_ORIGIN
+        // overrides it.
+        "/api/hero-art": { target: heroArtOrigin, changeOrigin: true },
         "/api/tmdb": {
           target: remoteProxy ? remoteProxy.origin : "https://api.themoviedb.org",
           changeOrigin: true,

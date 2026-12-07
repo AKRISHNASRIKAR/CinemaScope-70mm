@@ -77,7 +77,7 @@ const SearchSuggestions = ({ id, items, total, term, active, isLoading, onPick }
           </li>
         ))}
         {items.length > 0 && (
-          <li role="presentation" className="border-t border-white/[0.08]" style={{ marginTop: "0.5rem", padding: "0.4rem 0.5rem 0.5rem" }}>
+          <li role="presentation" className="search-suggestions-footer border-t border-white/[0.08]" style={{ marginTop: "0.5rem", padding: "0.4rem 0.5rem 0.5rem" }}>
             <Link
               id={`${id}-${allIndex}`}
               role="option"
