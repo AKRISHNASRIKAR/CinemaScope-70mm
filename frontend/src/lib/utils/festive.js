@@ -1,5 +1,6 @@
 // The holiday dressing: Santa hat on the logo, snow and lights on the search
-// bars, falling snow (components/festive). On from 1 December to 6 January.
+// bars, falling snow (components/festive). On from 1 December to 2 January,
+// by the visitor's own date: it comes and goes by itself every year.
 //
 // Preview it any time with ?festive=on (or hide it with ?festive=off); the
 // choice lasts until the tab closes. Visitors can turn the falling snow off
@@ -8,9 +9,11 @@
 const SNOW_KEY = "cs_snow";
 const PREVIEW_KEY = "cs_festive_preview";
 
-/* 1 December to 6 January (Epiphany), by the visitor's own calendar. */
+/* 1 December to 2 January inclusive, by the visitor's own calendar. */
+const LAST_DAY_IN_JANUARY = 2;
+
 export const inFestiveSeason = (date = new Date()) =>
-  date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6);
+  date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= LAST_DAY_IN_JANUARY);
 
 const storage = (kind) => {
   try {
