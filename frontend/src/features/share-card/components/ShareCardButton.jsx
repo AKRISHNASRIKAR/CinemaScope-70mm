@@ -3,7 +3,7 @@ import { StyleOutlinedIcon } from "@/components/ui/icons";
 
 // The ticket dialog and html-to-image stay out of the film page's chunk
 // until someone opens them.
-const ShareCardModal = lazy(() => import("./TicketShareModal"));
+const ShareCardModal = lazy(() => import("./ShareCardModal"));
 
 /** Minimal overlay spinner while the modal chunk streams in. */
 const ModalLoading = () => (

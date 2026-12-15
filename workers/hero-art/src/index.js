@@ -8,6 +8,11 @@
 // Cost: about 70 neurons a film. Workers AI gives every account 10,000 a day
 // free; on the free plan going over returns an error rather than a bill.
 //
+// TMDB is called directly with the Worker's own key (secret TMDB_API_KEY), not
+// through the site's public proxy: the job then doesn't break when the site
+// does, and doesn't share the proxy's cache, quota or per-visitor limit.
+//   npx wrangler secret put TMDB_API_KEY
+//
 // Run one by hand:
 //   npx wrangler dev --test-scheduled   then open /__scheduled
 // Deploy:
@@ -15,7 +20,7 @@
 
 import { selectCandidates, combineScores, parseScores, nextFilm, prune } from "./judge.js";
 
-const TMDB = "https://cscope.pages.dev/api/tmdb";
+const TMDB = "https://api.themoviedb.org/3";
 const THUMBNAIL = "https://image.tmdb.org/t/p/w300";
 const KV_KEY = "art";
 
@@ -46,17 +51,28 @@ The pictures are numbered in order from 1. Score every picture from 0 to 10, usi
 
 const iso = (date) => date.toISOString().slice(0, 10);
 
-async function getJson(path) {
-  const response = await fetch(`${TMDB}${path}`);
+/** A TMDB URL with the key added. Exported for the tests. */
+export function tmdbUrl(path, apiKey) {
+  const url = new URL(`${TMDB}${path}`);
+  url.searchParams.set("api_key", apiKey);
+  if (!url.searchParams.has("language")) url.searchParams.set("language", "en-US");
+  return url;
+}
+
+async function getJson(env, path) {
+  if (!env.TMDB_API_KEY) throw new Error("TMDB_API_KEY is not set: npx wrangler secret put TMDB_API_KEY");
+  const response = await fetch(tmdbUrl(path, env.TMDB_API_KEY), { headers: { Accept: "application/json" } });
+  // The path only: the URL carries the key, which must never reach the logs.
   if (!response.ok) throw new Error(`TMDB ${path} returned ${response.status}`);
   return response.json();
 }
 
 /** The same list the home page draws its hero from. */
-async function upcomingFilms() {
+async function upcomingFilms(env) {
   const until = new Date();
   until.setMonth(until.getMonth() + 8);
   const { results = [] } = await getJson(
+    env,
     "/discover/movie?sort_by=popularity.desc&region=US&with_release_type=2%7C3" +
       `&primary_release_date.gte=${iso(new Date())}&primary_release_date.lte=${iso(until)}`
   );
@@ -87,7 +103,7 @@ async function scoresFrom(env, judge, content, count) {
 }
 
 async function judgeFilm(env, film) {
-  const images = await getJson(`/movie/${film.id}/images?include_image_language=null`);
+  const images = await getJson(env, `/movie/${film.id}/images?include_image_language=null`);
   const candidates = selectCandidates(images);
   if (!candidates.length) return { path: film.backdrop_path, score: 0, neurons: 0 };
 
@@ -114,7 +130,7 @@ async function judgeFilm(env, film) {
 export default {
   async scheduled(_controller, env) {
     const now = Date.now();
-    const [films, stored] = await Promise.all([upcomingFilms(), env.HERO_ART.get(KV_KEY, "json")]);
+    const [films, stored] = await Promise.all([upcomingFilms(env), env.HERO_ART.get(KV_KEY, "json")]);
     const known = stored?.films ?? {};
 
     const film = nextFilm(films, known, now);

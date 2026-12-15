@@ -26,12 +26,16 @@ const loadScript = () => {
 };
 
 // Calls onToken with a fresh token, or null when it expires or fails.
+// Calls onError when the check can't run at all (script blocked, network,
+// unsupported browser), so the form can say why it is waiting.
 // ref.reset() asks for a new one; each token works once.
-const Turnstile = forwardRef(function Turnstile({ onToken }, ref) {
+const Turnstile = forwardRef(function Turnstile({ onToken, onError }, ref) {
   const box = useRef(null);
   const widget = useRef(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useImperativeHandle(ref, () => ({
     reset: () => widget.current != null && window.turnstile?.reset(widget.current),
@@ -48,10 +52,17 @@ const Turnstile = forwardRef(function Turnstile({ onToken }, ref) {
           appearance: "interaction-only",
           callback: (token) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
-          "error-callback": () => onTokenRef.current(null),
+          "error-callback": () => {
+            onTokenRef.current(null);
+            onErrorRef.current?.();
+          },
+          "unsupported-callback": () => onErrorRef.current?.(),
         });
       })
-      .catch(() => onTokenRef.current(null));
+      .catch(() => {
+        onTokenRef.current(null);
+        onErrorRef.current?.();
+      });
     return () => {
       cancelled = true;
       if (widget.current != null) window.turnstile?.remove(widget.current);

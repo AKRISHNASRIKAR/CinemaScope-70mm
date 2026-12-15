@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 dist
+test-results
+playwright-report
 dist-ssr
 *.local
 
@@ -41,3 +43,6 @@ docker/data/
 # Supabase CLI state (project link, versions) — machine-local
 supabase/.temp
 supabase/.branches
+
+# Local secrets for wrangler dev (workers/hero-art/.dev.vars holds TMDB_API_KEY)
+.dev.vars

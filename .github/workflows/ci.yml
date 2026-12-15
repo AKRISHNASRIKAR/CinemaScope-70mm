@@ -1,7 +1,8 @@
 name: CI
 
-# Lint and build the frontend, and run the hero-art job's tests, on every pull
-# request and on pushes to dev. Nothing is deployed from here.
+# On every pull request and on pushes to dev: lint and build the frontend,
+# run the Node tests, the browser smoke tests and the database security tests.
+# Nothing is deployed from here.
 
 on:
   pull_request:
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   frontend:
-    name: Lint and build
+    name: Lint, build and test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,8 +38,45 @@ jobs:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-placeholder
 
+      # A glob, not the folder: newer Node versions don't expand a folder name.
       - name: Test the Cloudflare functions
-        run: node --test tests/
+        run: node --test tests/*.test.mjs
 
       - name: Test the hero-art job
         run: node --test workers/hero-art/test.mjs
+
+      # Home, search, film page, sign-in, offline and slow-connection pages,
+      # against the build above with TMDB and Supabase mocked (frontend/e2e).
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Smoke-test the main journeys
+        run: npm run test:e2e
+        working-directory: frontend
+
+      - name: Keep the trace of a failed smoke test
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+          retention-days: 7
+
+  database:
+    name: Row-level security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Applies every migration to an empty local Postgres, then runs
+      # backend/supabase/tests (pgTAP): who can see and change which rows.
+      - name: Start a local database
+        run: supabase db start --workdir backend
+
+      - name: Test the RLS policies
+        run: supabase test db --workdir backend

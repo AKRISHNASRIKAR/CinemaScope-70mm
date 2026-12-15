@@ -123,7 +123,8 @@ body {
 /* One content width for every page (bands, page containers and the
    older .center-container alike), so edges line up across the site. */
 :root {
-  --page-max: 90rem;
+  /* Trying full width; the capped layout was 90rem. */
+  --page-max: 100vw;
   --page-pad: clamp(1rem, 3.5vw, 3rem);
 }
 
@@ -1552,70 +1553,244 @@ section[id] {
   filter: blur(60px) brightness(0.45);
 }
 
-.ticket-dialog-body {
+/* The dialog laid out like Figma's Share M2: the card centre stage with
+   arrows either side, the design's name under it, one bar of controls. */
+.share-body {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
-  gap: clamp(0.75rem, 2vh, 1.25rem);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: clamp(0.6rem, 1.6vh, 1rem);
   height: 100%;
-  max-width: 76rem;
-  margin: 0 auto;
-  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(1rem, 3vh, 2rem) var(--page-pad);
 }
 
-.ticket-stage {
+.share-stage {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 20px;
   min-height: 0;
+  user-select: none;
 }
 
-/* The ticket stocks: as many as fit on a row, then the next row. */
-.ticket-papers {
+.share-arrow {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color var(--duration-fast);
+}
+
+.share-arrow:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.share-designs {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.share-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.share-dot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.4);
+  cursor: pointer;
+  transition: width var(--duration-normal) var(--ease-snap), background-color var(--duration-normal);
+}
+
+.share-dot.is-active {
+  width: 2.25rem;
+  background: var(--color-gold);
+}
+
+.share-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.ticket-controls {
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-  border-radius: 1.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 0.9rem;
+  justify-self: center;
+  max-width: 100%;
+  padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+  border-radius: 1.6rem;
   border: 1px solid rgb(255 255 255 / 0.1);
   background: rgb(18 18 18 / 0.92);
   backdrop-filter: blur(20px);
 }
 
-.ticket-actions {
+.share-sizes {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.share-divider {
+  width: 1px;
+  height: 1.75rem;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.share-line {
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.45rem;
+  color: rgb(255 255 255 / 0.75);
 }
 
-.ticket-actions > :first-child {
-  flex: 1;
+.share-line input {
+  width: clamp(9rem, 18vw, 16rem);
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
 }
 
-@media (min-width: 64rem) {
-  .ticket-controls {
-    grid-template-columns: auto auto auto minmax(12rem, 1fr) auto;
-    align-items: end;
-    padding: 1rem 1.25rem;
-  }
-
-  .ticket-actions > :first-child {
-    flex: none;
-  }
+.share-line input::placeholder {
+  color: rgb(255 255 255 / 0.75);
 }
 
-@media (min-width: 40rem) and (max-width: 63.99rem) {
-  .ticket-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.share-line:focus-within {
+  color: #fff;
+}
+
+.share-finish {
+  position: relative;
+}
+
+.share-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.7rem 0.4rem 0.45rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.share-chip:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.share-swatch {
+  display: block;
+  width: 1.5rem;
+  height: 1rem;
+  border-radius: 0.3rem;
+}
+
+.share-swatch.is-large {
+  width: 2.25rem;
+  height: 1.4rem;
+}
+
+.share-finishes {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: max-content;
+  padding: 0.5rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(22 22 22 / 0.97);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.5);
+  transform: translateX(-50%);
+}
+
+.share-finish-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.8rem 0.4rem 0.4rem;
+  border-radius: 0.7rem;
+  color: rgb(255 255 255 / 0.85);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.share-finish-option:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+
+.share-finish-option.is-active {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+  font-weight: 600;
+}
+
+.share-after {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  text-align: center;
+}
+
+/* Phones: the arrows shrink to the stage's sides, the bar wraps to rows and
+   Share takes a row of its own. */
+@media (max-width: 40rem) {
+  .share-arrow {
+    flex-shrink: 0;
   }
 
-  .ticket-line,
-  .ticket-actions {
-    grid-column: 1 / -1;
+  .share-toolbar {
+    padding: 0.6rem;
+    border-radius: 1.25rem;
+  }
+
+  .share-divider {
+    display: none;
+  }
+
+  .share-line {
+    order: 3;
+    flex: 1 1 100%;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.8rem;
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .share-line input {
+    width: 100%;
+  }
+
+  .share-primary {
+    order: 4;
+    flex: 1 1 100%;
+  }
+
+  .share-finishes {
+    position: fixed;
+    left: 50%;
+    bottom: 9rem;
   }
 }
 

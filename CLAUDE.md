@@ -292,3 +292,25 @@ Films whose best art isn't strong are left out of the home hero. Choices are rem
 - **Search page background**: `components/ui/LiquidGlow.jsx`, a small WebGL shader (domain-warped noise) drawn at a quarter resolution and blurred, colours from `--glow-*` on `.search-glow`. Paused off screen and in hidden tabs, still for reduced motion, and the CSS drifting lights without WebGL.
 - **Footer in the holiday season**: pixel-art trees, snowman and presents around the logo on pixel snow (`components/festive/PixelScene.jsx`; sprites are rows of letters, colours from the festive tokens).
 - **Tailwind margins and padding**: the unlayered `* { margin: 0; padding: 0 }` reset in globals.css beats every Tailwind margin/padding utility (they live in `@layer utilities`), and `display` utilities lose to unlayered component classes too. Use inline styles or our own CSS for these until the reset moves into `@layer base`.
+
+## Share card (December 2026)
+
+- **Designs** (`features/share-card/cards/`): Admit one, Torn stub, Upright, Laurels (the still with a wreath round your rating) and Festival (three laurels across the top). `DESIGNS` in `components/ShareCard.jsx` sets their order in the dialog.
+- **Finishes** (`cards/finishes.js`): Cream, Black and gold, Holographic, Noir, Prism, Rose gold, Emerald, Sepia, Neon and Silver foil. Every design takes every finish; `photo` tints the poster and still, and `wreath` colours the laurels.
+- **Your line** is signed "— username" on its own line, set right, from your profile. There is no signature when you're signed out.
+- **Dialog** (`components/ShareCardModal.jsx`, Figma "Share M2, centre stage"): the card sits between two arrows, and ← → or a swipe also changes the design. One bar holds the size, the rating, the line, the finish and Share. The last design, finish and size are remembered on the device (`cs_share_card`).
+- **Fonts in the export**: any new face on a card must be added to `utils/fontEmbed.js`, or the image falls back to system fonts.
+
+## Hardening, caching and tests (December 2026)
+
+- **TMDB proxy budget** (`shared/rateLimit.mjs`): each IP may make the proxy call TMDB 60 times a minute; cached answers are free. Over budget it serves cached copies only, or 429. Counters live in `caches.default` (per data centre, approximate).
+- **Stale-while-revalidate** (`shared/tmdbCache.mjs`): a copy past its TTL but under 2 × TTL is served at once (`X-Cache: STALE`) and refreshed in `waitUntil`. Older copies wait for TMDB and are the fallback if it fails.
+- **Shared misses**: concurrent requests for one key share a single TMDB call (`inflight` map in the function), and the upstream fetch uses Cloudflare's cache (`cf.cacheTtlByStatus`, 5 minutes at most) to collapse bursts.
+- **Hero-art job** calls `api.themoviedb.org` with its own secret: `cd workers/hero-art && npx wrangler secret put TMDB_API_KEY`. Locally, put it in `workers/hero-art/.dev.vars`.
+- **Link previews** cache their details (not the HTML, which names this deploy's scripts) for 10 minutes: `cachedMeta` in `shared/linkPreview.mjs`.
+- **Service worker v3**: navigations time out after 6 s to the offline page, which says "Still loading" when the browser is online and reloads itself when the page arrives (`public/offline.js`; the CSP allows no inline script).
+- **Errors**: `lib/errorReporter.js` sends uncaught browser errors and render errors (not failed requests) to `/api/client-error`; `_middleware.js` in each functions folder logs exceptions. Both write one JSON line to the Pages logs: `npx wrangler pages deployment tail --project-name cinemascope`.
+- **Turnstile**: if the check can't load, the login form says so and points to Google/GitHub.
+- **Tests**: `node --test tests/*.test.mjs` (proxy end to end with fakes, error-report cleaning, …); `cd frontend && npm run build && npm run test:e2e` (Playwright, network mocked in `e2e/mocks.js`); `npx supabase test db --workdir backend` (pgTAP RLS tests in `backend/supabase/tests`, needs Docker). CI runs all three.
+- **Crawlers** (`shared/bots.mjs`): in December 2026 an AI crawler (Reflectionbot) rendered the site and made ~34,000 function requests a day, almost all TMDB lookups, from ~15 AWS addresses (so the per-IP budget never tripped). Bots by User-Agent are now refused by the TMDB proxy and get previews with no lookups; search engines and link-preview fetchers are allowed. `robots.txt` disallows `/api/` and names the AI crawlers. Check traffic with `npx wrangler pages deployment tail <deployment-id> --project-name cinemascope --format json`.
+- **Previews call the proxy in-process** (`handleTmdb` in `shared/tmdbProxy.mjs`, which is the whole proxy; `functions/api/tmdb/[[path]].js` only wraps it), so a preview is one function request, not two.

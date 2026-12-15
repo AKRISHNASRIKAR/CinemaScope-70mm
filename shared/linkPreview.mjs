@@ -5,11 +5,19 @@
 // reach them. These functions serve the same index.html with the film's,
 // person's or member's title, description and picture written in.
 //
-// TMDB data comes through the site's own proxy (functions/api/tmdb), which
-// holds the key and caches at the edge. Set TMDB_PREVIEW_ORIGIN to borrow a
-// deployed proxy in `wrangler pages dev`.
+// TMDB data comes from the proxy's code called in-process (tmdbProxy.mjs), with
+// its key and edge cache, not over HTTP: that would make every preview two
+// function requests. Set TMDB_PREVIEW_ORIGIN to borrow a deployed proxy over
+// HTTP in `wrangler pages dev`.
+//
+// Crawlers that aren't search engines or link-preview fetchers get the plain
+// page with no lookups (bots.mjs): they would otherwise walk every film.
 
 import { withSecurityHeaders } from "./securityHeaders.mjs";
+import { handleTmdb } from "./tmdbProxy.mjs";
+import { mayPreview } from "./bots.mjs";
+
+export { mayPreview };
 
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
 const DESCRIPTION_MAX = 200;
@@ -25,15 +33,61 @@ export function clip(text, max = DESCRIPTION_MAX) {
   return stop > max * 0.6 ? cut.slice(0, stop + 1) : `${cut.replace(/\s+\S*$/, "")}…`;
 }
 
-/* One TMDB path through the site's proxy, or null if it can't be had. */
-export async function tmdb(request, env, path) {
-  const origin = env.TMDB_PREVIEW_ORIGIN || new URL(request.url).origin;
+/* One TMDB path (with its query) through the proxy, or null if it can't be had. */
+export async function tmdb(context, path) {
+  const { request, env, waitUntil } = context;
   try {
-    const response = await fetch(`${origin}/api/tmdb${path}`, { headers: { Accept: "application/json" } });
+    if (env.TMDB_PREVIEW_ORIGIN) {
+      const response = await fetch(`${env.TMDB_PREVIEW_ORIGIN}/api/tmdb${path}`, { headers: { Accept: "application/json" } });
+      return response.ok ? await response.json() : null;
+    }
+    const url = new URL(path, "https://tmdb.invalid");
+    const response = await handleTmdb({
+      request,
+      env,
+      waitUntil: waitUntil ?? (() => {}),
+      path: url.pathname,
+      searchParams: url.searchParams,
+      internal: true,
+    });
     return response.ok ? await response.json() : null;
   } catch {
     return null;
   }
+}
+
+// How long a page's preview details (title, description, picture) are kept.
+// Chat apps and crawlers fetch the same link many times; this saves a TMDB or
+// Supabase call on each. A profile switched to private can still preview for
+// up to this long, which is acceptable for a preview.
+export const PREVIEW_TTL = 600;
+
+/**
+ * The preview details for this URL from the edge cache, or from build() and
+ * then cached. Only the details are cached, never the HTML: index.html names
+ * this deploy's script files, and a cached copy would break the page for
+ * visitors after the next deploy. Unknown pages (null) aren't cached, so a
+ * TMDB hiccup doesn't stick.
+ */
+export async function cachedMeta(context, build) {
+  const { request, waitUntil } = context;
+  const url = new URL(request.url);
+  const key = new Request(`${url.origin}/__preview-meta${url.pathname}`);
+  const cache = globalThis.caches?.default;
+
+  const hit = await cache?.match(key).catch(() => null);
+  if (hit) return hit.json();
+
+  const meta = await build();
+  if (meta && cache) {
+    const entry = new Response(JSON.stringify(meta), {
+      headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${PREVIEW_TTL}` },
+    });
+    const put = cache.put(key, entry).catch(() => {});
+    if (waitUntil) waitUntil(put);
+    else await put;
+  }
+  return meta;
 }
 
 const setContent = (value) => ({

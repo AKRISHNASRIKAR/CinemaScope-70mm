@@ -5,6 +5,7 @@ import { SWRConfig } from 'swr';
 import App from './App';
 import AppAuthProvider from '@/providers/AppAuthProvider';
 import { swrConfig } from '@/lib/swr/config';
+import { installErrorReporter } from '@/lib/errorReporter';
 import '@/styles/globals.css';
 
 // Marks each image once it has loaded (or failed), so the CSS shimmer behind
@@ -16,6 +17,9 @@ const markLoaded = (event) => {
 };
 document.addEventListener('load', markLoaded, true);
 document.addEventListener('error', markLoaded, true);
+
+// Uncaught errors go to the Pages logs (production only; lib/errorReporter.js).
+installErrorReporter();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 

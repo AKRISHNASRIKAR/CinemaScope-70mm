@@ -1,5 +1,6 @@
 import React from "react";
 import { WarningAmberIcon } from "@/components/ui/icons";
+import { reportError } from "@/lib/errorReporter";
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -18,6 +19,9 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
+    // React doesn't pass caught render errors to window.onerror. Failed
+    // requests are filtered out inside reportError.
+    reportError(error, { kind: "render", componentStack: errorInfo?.componentStack });
     if (import.meta.env.DEV) {
       console.error("ErrorBoundary caught an error", error, errorInfo);
     }

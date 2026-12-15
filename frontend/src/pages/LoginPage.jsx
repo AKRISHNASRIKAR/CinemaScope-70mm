@@ -12,6 +12,7 @@ const LoginPage = () => {
   const [magicLoading, setMagicLoading] = useState(false);
   const [error, setError] = useState(null);
   const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
   const turnstile = useRef(null);
   const needsCaptcha = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
 
@@ -140,7 +141,22 @@ const LoginPage = () => {
               className="w-full font-body text-white bg-white/5 border border-white/10 rounded-card outline-none focus:border-gold transition-colors"
               style={{ padding: "0.65rem 1rem", fontSize: "clamp(0.8rem, 1.2vw, 0.9rem)" }}
             />
-            {needsCaptcha && <Turnstile ref={turnstile} onToken={setCaptchaToken} />}
+            {needsCaptcha && (
+              <Turnstile
+                ref={turnstile}
+                onToken={(token) => {
+                  setCaptchaToken(token);
+                  if (token) setCaptchaFailed(false);
+                }}
+                onError={() => setCaptchaFailed(true)}
+              />
+            )}
+            {needsCaptcha && captchaFailed && (
+              <p className="font-body text-muted" style={{ fontSize: "0.75rem" }} role="status">
+                The bot check couldn&apos;t load, so email links are paused. A content blocker may be
+                stopping challenges.cloudflare.com. Continue with Google or GitHub, or reload to try again.
+              </p>
+            )}
             <button
               type="submit"
               disabled={magicLoading || (needsCaptcha && !captchaToken)}

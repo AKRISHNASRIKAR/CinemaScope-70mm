@@ -36,6 +36,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    // Which build an error report came from (lib/errorReporter.js). Cloudflare
+    // Pages sets CF_PAGES_COMMIT_SHA during its build; elsewhere it's "local".
+    define: {
+      "import.meta.env.VITE_RELEASE": JSON.stringify((env.CF_PAGES_COMMIT_SHA || "local").slice(0, 12)),
+    },
     build: {
       // Relying on Vite's default chunking algorithm to avoid circular dependencies
       // and initialization ordering issues with React and Rollup.

@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { selectCandidates, parseScores, combineScores, nextFilm, prune } from "./src/judge.js";
+import { tmdbUrl } from "./src/index.js";
 
 const DAY = 86_400_000;
 const image = (path, extra = {}) => ({ file_path: path, iso_639_1: null, width: 1920, vote_average: 0, vote_count: 0, ...extra });
@@ -48,4 +49,13 @@ test("films that left the list are forgotten after a month", () => {
   const now = 100 * DAY;
   const kept = prune({ 1: { judgedAt: now - 60 * DAY }, 2: { judgedAt: now - 60 * DAY }, 3: { judgedAt: now - DAY } }, [{ id: 1 }], now);
   assert.deepEqual(Object.keys(kept), ["1", "3"]);
+});
+
+test("calls TMDB directly with the Worker's own key", () => {
+  const url = tmdbUrl("/movie/550/images?include_image_language=null", "k");
+  assert.equal(url.origin, "https://api.themoviedb.org");
+  assert.equal(url.pathname, "/3/movie/550/images");
+  assert.equal(url.searchParams.get("api_key"), "k");
+  assert.equal(url.searchParams.get("include_image_language"), "null");
+  assert.equal(url.searchParams.get("language"), "en-US");
 });
