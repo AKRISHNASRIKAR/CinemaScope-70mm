@@ -28,7 +28,7 @@
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Supabase project (auth, watchlist, watch history, ratings) | Yes |
-| `TMDB_DEV_PROXY` | Dev only: deployed TMDB proxy the Vite dev server forwards `/api/tmdb` to (e.g. `https://cscope.pages.dev/api/tmdb`) | One of these two |
+| `TMDB_DEV_PROXY` | Dev only: deployed TMDB proxy the Vite dev server forwards `/api/tmdb` to (e.g. `https://cscope.akrishnasrikar.dev/api/tmdb`) | One of these two |
 | `TMDB_API_KEY` | Dev only: TMDB key for calling TMDB directly from the Vite dev proxy. In production it is a Cloudflare Pages secret | One of these two |
 | `VITE_GITHUB_URL` | Developer's GitHub URL (footer credit link) | No |
 
@@ -214,7 +214,7 @@ src/
 - **HomePage:** Each `GenreRow` initiates its own fetch concurrently; a slow row doesn't block others.
 - **Shared Fetcher:** `src/lib/api/fetcher.js` provides a centralized `fetcher` and `parallelFetcher`. Relative TMDB paths are requested from same-origin `/api/tmdb/<path>`.
 - **TMDB proxy:** `functions/api/tmdb/[[path]].js` (repo root) is a Cloudflare Pages Function that adds the TMDB key, caches at the edge per endpoint TTL, and serves a stale copy if TMDB is down. In `vite dev` the same path is served by the dev-server proxy in `frontend/vite.config.js`.
-- **Hosting:** frontend + TMDB proxy on Cloudflare Pages (`https://cscope.pages.dev`); Postgres, auth and the user-data Edge Functions on Supabase.
+- **Hosting:** frontend + TMDB proxy on Cloudflare Pages at `https://cscope.akrishnasrikar.dev` (custom domain; DNS for akrishnasrikar.dev is on Cloudflare, `cscope.pages.dev` redirects to it); Postgres, auth and the user-data Edge Functions on Supabase.
 
 ---
 
@@ -274,7 +274,7 @@ Films whose best art isn't strong are left out of the home hero. Choices are rem
 
 - **Security headers**: `frontend/public/_headers` sets the CSP and friends for static files; Pages Functions use `shared/securityHeaders.mjs`. Keep the two identical (`tests/securityHeaders.test.mjs` fails otherwise). A new outside origin (image host, embed, script) must be added to the CSP or it will be blocked.
 - **TMDB proxy**: only paths in `ALLOWED_PATH` and query parameters in `ALLOWED_PARAMS` (`shared/tmdbRequest.mjs`) pass. Add a parameter there before using it in the app, or it is silently dropped.
-- **Link previews**: `functions/film/[id].js`, `functions/person/[person_id].js` and `functions/u/[username].js` rewrite index.html's meta tags (`shared/linkPreview.mjs`). Test with `npx wrangler pages dev frontend/dist --compatibility-date 2026-05-03 --binding TMDB_PREVIEW_ORIGIN=https://cscope.pages.dev`.
+- **Link previews**: `functions/film/[id].js`, `functions/person/[person_id].js` and `functions/u/[username].js` rewrite index.html's meta tags (`shared/linkPreview.mjs`). Test with `npx wrangler pages dev frontend/dist --compatibility-date 2026-05-03 --binding TMDB_PREVIEW_ORIGIN=https://cscope.akrishnasrikar.dev`.
 - **Region**: one store in `lib/utils/region.js` (`getRegion`, `setRegion`, `useRegion`). Endpoints read it; `App` remounts routes when it changes; `RegionSync` keeps it on the signed-in member's profile.
 - **Profiles**: private by default (`profiles.is_public`); `/u/:username` is public only when switched on. RLS does the gatekeeping (migration 0011). `favorite_film_ids` holds up to four TMDB ids.
 - **Import**: `/import` reads Letterboxd/IMDb CSVs (`lib/import/exports.js`, tested in `tests/`), matches on TMDB, and upserts straight into `watch_history`, `reviews` and `watchlist` under RLS.

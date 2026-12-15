@@ -41,7 +41,7 @@ test("keeps a requested language", () => {
 });
 
 test("refuses pages on other sites, allows servers and this site", () => {
-  const req = (value) => new Request("https://cscope.pages.dev/api/tmdb/movie/550", value ? { headers: { "Sec-Fetch-Site": value } } : {});
+  const req = (value) => new Request("https://cscope.akrishnasrikar.dev/api/tmdb/movie/550", value ? { headers: { "Sec-Fetch-Site": value } } : {});
   assert.equal(isCrossSite(req("cross-site")), true);
   assert.equal(isCrossSite(req("same-origin")), false);
   assert.equal(isCrossSite(req("none")), false);

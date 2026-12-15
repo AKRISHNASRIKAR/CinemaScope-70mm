@@ -75,7 +75,7 @@ const TornStub = ({ finish: f, format, line, signature, images, ...details }) =>
     <>
       <div style={{ position: "absolute", left: 62, right: 62, top: L.header, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Wordmark size={30} />
-        <span style={{ fontSize: 24, color: "rgba(255,255,255,0.6)" }}>cscope.pages.dev</span>
+        <span style={{ fontSize: 24, color: "rgba(255,255,255,0.6)" }}>cscope.akrishnasrikar.dev</span>
       </div>
       <div style={{ position: "absolute", left: px, top: py, width: pw, height: ph, filter: "drop-shadow(0 30px 40px rgba(0,0,0,0.5))" }}>
         <div style={{ width: "100%", height: "100%", background: "rgba(0,0,0,0.3)", clipPath: tornRight(pw, ph) }}>

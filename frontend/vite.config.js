@@ -15,13 +15,13 @@ export default defineConfig(({ mode }) => {
   // Dev stand-in for the Pages Function (functions/api/tmdb/[[path]].js).
   //   TMDB_DEV_PROXY set   → forward to a deployed proxy speaking the same
   //                          <base>/<tmdb-path> protocol, e.g.
-  //                          https://cscope.pages.dev/api/tmdb. No key needed
+  //                          https://cscope.akrishnasrikar.dev/api/tmdb. No key needed
   //                          locally, and it works on networks that block
   //                          api.themoviedb.org.
   //   TMDB_DEV_PROXY unset → call TMDB directly with TMDB_API_KEY.
   const remoteProxy = env.TMDB_DEV_PROXY ? new URL(env.TMDB_DEV_PROXY.replace(/\/$/, "")) : null;
   const tmdbKey = env.TMDB_API_KEY || "";
-  const heroArtOrigin = env.HERO_ART_DEV_ORIGIN || "https://cscope.pages.dev";
+  const heroArtOrigin = env.HERO_ART_DEV_ORIGIN || "https://cscope.akrishnasrikar.dev";
 
   const rewriteTmdbPath = (requestPath) => {
     const url = new URL(requestPath, "http://localhost");

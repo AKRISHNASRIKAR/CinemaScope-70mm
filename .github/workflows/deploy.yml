@@ -2,7 +2,8 @@ name: Deploy — Migrations + Edge Functions
 
 # Runs on every push to master.
 # Cloudflare Pages deploys the frontend and the TMDB proxy (functions/api/tmdb)
-# automatically via its GitHub integration → https://cscope.pages.dev
+# automatically via its GitHub integration → https://cscope.akrishnasrikar.dev
+# (custom domain; cscope.pages.dev redirects there)
 # (no action step needed here — configured once in the Cloudflare dashboard).
 #
 # Required GitHub Secrets (Settings → Secrets → Actions):

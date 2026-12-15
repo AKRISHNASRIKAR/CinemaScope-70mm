@@ -4,9 +4,9 @@
 
 ## Pages
 
-- [Home](https://cscope.pages.dev/): Featured films hero, trending this week, and curated genre rows (Drama & Romance, Action & Adventure, Comedy).
-- [Search](https://cscope.pages.dev/search/): Search movies and actors by name.
-- [Compare](https://cscope.pages.dev/compare): Side-by-side comparison of two films — poster, rating, runtime, genres, and overview.
+- [Home](https://cscope.akrishnasrikar.dev/): Featured films hero, trending this week, and curated genre rows (Drama & Romance, Action & Adventure, Comedy).
+- [Search](https://cscope.akrishnasrikar.dev/search/): Search movies and actors by name.
+- [Compare](https://cscope.akrishnasrikar.dev/compare): Side-by-side comparison of two films — poster, rating, runtime, genres, and overview.
 
 ## Notes
 

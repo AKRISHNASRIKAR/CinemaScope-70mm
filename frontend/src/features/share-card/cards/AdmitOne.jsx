@@ -20,7 +20,7 @@ const AdmitOne = ({ finish: f, format, film, title, meta, rating, line, signatur
       <>
         <div style={{ position: "absolute", left: 62, right: 62, top: 82, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Wordmark size={30} />
-          <span style={{ fontSize: 24, color: "rgba(255,255,255,0.6)" }}>cscope.pages.dev</span>
+          <span style={{ fontSize: 24, color: "rgba(255,255,255,0.6)" }}>cscope.akrishnasrikar.dev</span>
         </div>
 
         <div style={{ position: "absolute", left: 62, top: 226, width: 956, height: 628, borderRadius: 26, boxShadow: ticketShadow(f) }}>

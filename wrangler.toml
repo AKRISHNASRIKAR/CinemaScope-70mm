@@ -12,7 +12,7 @@ VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhY
 VITE_GITHUB_URL = "https://github.com/AKRISHNASRIKAR"
 # Turnstile bot check on the magic-link form: the public site key of the
 # "CinemaScope sign-in" widget (Cloudflare → Turnstile, hostname
-# cscope.pages.dev). The secret key goes in Supabase only: Authentication →
+# cscope.akrishnasrikar.dev and cscope.pages.dev). The secret key goes in Supabase only: Authentication →
 # Bot and Abuse Protection → CAPTCHA (Turnstile). Until that is on, Supabase
 # ignores the token, so deploying this first is safe.
 VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGw9NpGmU9kOwbtf"
