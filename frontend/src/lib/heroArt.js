@@ -234,9 +234,9 @@ export function loadSharedArt() {
       const films = await response.json();
       const cache = readCache();
       const at = Date.now();
-      for (const [id, { path, score }] of Object.entries(films ?? {})) {
+      for (const [id, { path, score, title }] of Object.entries(films ?? {})) {
         if (typeof path === "string" && path.startsWith("/")) {
-          cache[id] = { path, score, strong: score >= AI_GOOD_ENOUGH, source: "ai", at };
+          cache[id] = { path, score, title: typeof title === "string" ? title : undefined, strong: score >= AI_GOOD_ENOUGH, source: "ai", at };
         }
       }
       writeCache(cache);
@@ -328,4 +328,37 @@ export async function chooseFilms(films, count, onProgress, batchSize = count + 
     if (strongCount(films.slice(0, start + batchSize), knownFor(films)) >= count) break;
   }
   return chooseNow(films, count);
+}
+
+/* ── The sign-in page's still ──────────────────────────────────── */
+
+/* The login shows one of the daily job's best-scored stills, a different one
+   each day. Its criteria (subject centred and whole, nothing important at the
+   bottom) also suit the login's panel, which crops to the centre and puts
+   text over the bottom left. */
+const LOBBY_CHOICES = 5;
+const DAY_MS = 86_400_000;
+
+function pickLobby(cache, now) {
+  const day = Math.floor(now / DAY_MS);
+  const judged = Object.values(cache)
+    .filter((entry) => entry.source === "ai" && entry.strong)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, LOBBY_CHOICES);
+  if (judged.length) {
+    const { path, title } = judged[day % judged.length];
+    return { path, title };
+  }
+  // Nothing judged (first visit offline, or a local dev server): a hand pick.
+  const picks = Object.values(HERO_ART);
+  return picks.length ? { path: picks[day % picks.length] } : null;
+}
+
+/** The login still from what's already remembered: { path, title? } or null. */
+export const lobbyStillNow = (now = Date.now()) => pickLobby(readCache(), now);
+
+/** The login still once the daily job's choices have been fetched. */
+export async function lobbyStill(now = Date.now()) {
+  await loadSharedArt();
+  return lobbyStillNow(now);
 }

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import SEO from "@/components/seo/SEO";
 import Turnstile from "@/components/ui/Turnstile";
 import { useSession } from "@/hooks/useSession";
+import { lobbyStill, lobbyStillNow } from "@/lib/heroArt";
+import { backdropUrl } from "@/lib/utils/tmdbImage";
 
 const LoginPage = () => {
   const { isAuthenticated, isLoading, signInWithGoogle, signInWithGitHub, signInWithMagicLink } = useSession();
@@ -15,6 +17,20 @@ const LoginPage = () => {
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const turnstile = useRef(null);
   const needsCaptcha = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY);
+  // A still the daily AI job rated among its best; remembered ones show at once.
+  const [still, setStill] = useState(lobbyStillNow);
+  const [stillLoaded, setStillLoaded] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    lobbyStill().then((chosen) => {
+      // Keep a judged still that's already showing; replace a hand-picked stand-in.
+      if (live && chosen) setStill((current) => (current?.title ? current : chosen));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) navigate("/");
@@ -54,41 +70,51 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-base flex items-center justify-center relative overflow-hidden">
+    <div className="login-page">
       <SEO title="Sign In" canonicalPath="/login" noIndex />
 
-      {/* Animated grid background */}
-      <div
-        className="gridMove absolute inset-0 pointer-events-none opacity-[0.04]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px)",
-          backgroundSize: "50px 50px",
-        }}
-      />
+      <section className="login-art">
+        {still && (
+          <img
+            key={still.path}
+            className="login-art-img"
+            src={backdropUrl(still.path, "w1280")}
+            srcSet={`${backdropUrl(still.path, "w780")} 780w, ${backdropUrl(still.path, "w1280")} 1280w`}
+            sizes="(min-width: 64rem) 62vw, 100vw"
+            alt=""
+            data-no-shimmer
+            data-shown={stillLoaded || undefined}
+            onLoad={() => setStillLoaded(true)}
+            {...{ fetchpriority: "high" }}
+          />
+        )}
+        <div className="login-art-fade" aria-hidden />
+        <div className="login-art-copy">
+          <p className="font-display text-white login-art-line">Every film you&rsquo;ve seen, in one diary.</p>
+          <p className="font-body login-art-sub">
+            Rate it, review it, keep a watchlist, and share a card when a film stays with you.
+          </p>
+          {still?.title && <p className="font-mono login-art-credit">Still from {still.title}</p>}
+        </div>
+      </section>
 
-      <div
-        className="relative z-10 w-full text-center bg-black/60 backdrop-blur-sm border border-white/10 rounded-card shadow-card-hover"
-        style={{
-          maxWidth: "clamp(320px, 90vw, 420px)",
-          padding: "clamp(2rem, 5vw, 3rem) clamp(2rem, 5vw, 3rem)",
-        }}
-      >
+      <section className="login-panel">
+        <div className="login-form">
         <h1
           className="font-display font-bold text-white"
-          style={{ fontSize: "clamp(1.4rem, 3vw, 2rem)" }}
+          style={{ fontSize: "clamp(1.9rem, 3vw, 2.6rem)", lineHeight: 1.15 }}
         >
-          Welcome to CinemaScope
+          Sign in
         </h1>
         <p
-          className="font-body text-muted mt-2"
-          style={{ fontSize: "clamp(0.7rem, 1.1vw, 0.85rem)" }}
+          className="font-body text-muted"
+          style={{ marginTop: "0.6rem", fontSize: "clamp(0.85rem, 1.1vw, 0.95rem)", lineHeight: 1.55 }}
         >
-          Sign in to track films, build your watchlist, and leave reviews.
+          Your diary, watchlist and reviews are waiting.
         </p>
 
         {/* OAuth buttons */}
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="flex flex-col gap-3" style={{ marginTop: "2rem" }}>
           <button
             type="button"
             onClick={() => { setError(null); signInWithGoogle(); }}
@@ -118,16 +144,16 @@ const LoginPage = () => {
         </div>
 
         {/* Divider */}
-        <div className="my-6 flex items-center gap-3">
+        <div className="flex items-center gap-3" style={{ margin: "1.5rem 0" }}>
           <div className="flex-1 h-px bg-white/10" />
-          <span className="font-body text-muted" style={{ fontSize: "0.75rem" }}>or</span>
+          <span className="font-body text-muted" style={{ fontSize: "0.75rem" }}>or use your email</span>
           <div className="flex-1 h-px bg-white/10" />
         </div>
 
         {/* Magic link */}
         {magicSent ? (
-          <p className="font-body text-gold" style={{ fontSize: "clamp(0.75rem, 1.1vw, 0.85rem)" }} role="status">
-            Check your inbox — a sign-in link is on its way.
+          <p className="font-body text-gold" style={{ fontSize: "clamp(0.8rem, 1.1vw, 0.9rem)", lineHeight: 1.55 }} role="status">
+            Check your inbox: a sign-in link is on its way.
           </p>
         ) : (
           <form onSubmit={handleMagicLink} className="flex flex-col gap-3">
@@ -138,6 +164,7 @@ const LoginPage = () => {
               onChange={(e) => setMagicEmail(e.target.value)}
               required
               aria-label="Email address"
+              autoComplete="email"
               className="w-full font-body text-white bg-white/5 border border-white/10 rounded-card outline-none focus:border-gold transition-colors"
               style={{ padding: "0.65rem 1rem", fontSize: "clamp(0.8rem, 1.2vw, 0.9rem)" }}
             />
@@ -160,20 +187,25 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={magicLoading || (needsCaptcha && !captchaToken)}
-              className="w-full font-body font-medium text-black bg-gold hover:bg-gold-lt rounded-card transition-colors duration-normal cursor-pointer disabled:opacity-50"
+              className="w-full font-body font-semibold text-ink bg-white hover:bg-white/85 rounded-card transition-colors duration-normal cursor-pointer disabled:opacity-50"
               style={{ padding: "0.75rem 1.5rem", fontSize: "clamp(0.8rem, 1.2vw, 0.9rem)" }}
             >
-              {magicLoading ? "Sending…" : "Send magic link"}
+              {magicLoading ? "Sending…" : "Email me a sign-in link"}
             </button>
           </form>
         )}
 
         {error && (
-          <p className="mt-4 font-body text-red-400" style={{ fontSize: "0.8rem" }} role="alert">
+          <p className="font-body text-red-400" style={{ marginTop: "1rem", fontSize: "0.8rem" }} role="alert">
             {error}
           </p>
         )}
-      </div>
+
+        <p className="font-body text-muted" style={{ marginTop: "1.75rem", fontSize: "0.8rem" }}>
+          New here? The same buttons make your account.
+        </p>
+        </div>
+      </section>
     </div>
   );
 };

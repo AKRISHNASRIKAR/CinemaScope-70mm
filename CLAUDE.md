@@ -262,7 +262,9 @@ Which still a film leads with (home hero and film page hero), first match wins:
 2. **Daily AI choice** — `workers/hero-art/` is a separate cron Worker (05:00–06:00 UTC, one film per run). Two Workers AI vision models score each film's textless stills; the result is stored in KV and served at `/api/hero-art` by `functions/api/hero-art.js`.
 3. **On-device check** — `frontend/src/lib/heroArt.js` scores thumbnails in the browser for films the job hasn't reached.
 
-Films whose best art isn't strong are left out of the home hero. Choices are remembered in localStorage.
+Films whose best art isn't strong are left out of the home hero.
+
+**Sign-in page** (`/login`, "Lobby still" in Figma): the still on the left is one of the daily job's five best-scored picks (`lobbyStill` in `lib/heroArt.js`), a different one each day, credited "Still from <title>" (`/api/hero-art` now returns titles). With nothing judged (a local dev server) it falls back to a hand pick. The panel crops to the centre, which the job's centred-subject criteria suit. Choices are remembered in localStorage.
 
 **Cost:** about 70 Workers AI neurons per film; the free allocation is 10,000 a day and the free plan errors instead of billing past it. Runs sit close to the free plan's 10 ms CPU limit, so the job marks each attempt first and a run that is cut short only delays that film by a day.
 
