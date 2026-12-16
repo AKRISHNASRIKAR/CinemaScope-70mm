@@ -8,12 +8,16 @@ import useScrollRestoration from "@/hooks/useScrollRestoration";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { useRegion } from "@/hooks/useRegion";
 import { hasChosenRegion, setRegion } from "@/lib/utils/region";
+import { preload } from "swr";
+import { comingSoonEndpoint } from "@/lib/api/endpoints";
+import { fetcher } from "@/lib/api/fetcher";
 
 /* ── Route-level code splitting ─────────────────────────────────
    Each page is a separate chunk — only the current page's JS is
    loaded. Reduces initial bundle from ~534kB to ~homepage chunk.
 ─────────────────────────────────────────────────────────────── */
-const Home        = lazy(() => import("@/pages/Home"));
+const loadHome = () => import("@/pages/Home");
+const Home        = lazy(loadHome);
 const LoginPage   = lazy(() => import("@/pages/LoginPage"));
 const Profile     = lazy(() => import("@/pages/Profile"));
 const FilmPage    = lazy(() => import("@/pages/FilmPage"));
@@ -29,6 +33,15 @@ const StreamingServicePage = lazy(() => import("@/pages/StreamingServicePage"));
 const PublicProfile = lazy(() => import("@/pages/PublicProfile"));
 const ImportPage  = lazy(() => import("@/pages/ImportPage"));
 const NotFound    = lazy(() => import("@/pages/NotFound"));
+
+/* Landing on the home page: fetch its code and the upcoming releases its hero
+   is made from now, alongside this bundle, instead of one after the other
+   (the hero showed about a second later on a first visit). SWR shares the
+   request with the hero's own. */
+if (typeof window !== "undefined" && window.location.pathname === "/") {
+  loadHome();
+  preload(comingSoonEndpoint(), fetcher).catch(() => {});
+}
 
 const HEADER_ROUTE_PATTERNS = [
   "/",
