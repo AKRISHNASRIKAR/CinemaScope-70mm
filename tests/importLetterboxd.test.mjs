@@ -129,30 +129,37 @@ test("matches by IMDb id, then title and year, then a year either side", async (
 const ENV = { VITE_SUPABASE_URL: "https://db.test", VITE_SUPABASE_ANON_KEY: "anon", TMDB_API_KEY: "key" };
 let tmdbCalls;
 let store;
+let subrequests; // everything the free plan counts: fetches and cache operations
+let tmdbAnswer;
 
 globalThis.caches = {
   default: {
     async match(request) {
+      subrequests += 1;
       return store.get(request.url)?.clone();
     },
     async put(request, response) {
+      subrequests += 1;
       store.set(request.url, response.clone());
     },
   },
 };
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
+  subrequests += 1;
   if (url === "https://db.test/auth/v1/user") {
     const signedIn = init.headers.Authorization === "Bearer good-token" && init.headers.apikey === "anon";
     return signedIn ? Response.json({ id: "user-1" }) : new Response("{}", { status: 401 });
   }
   tmdbCalls.push(url);
-  return Response.json({ results: [{ id: 42, title: "Found", release_date: "2020-01-01" }] });
+  return Response.json(tmdbAnswer);
 };
 
 beforeEach(() => {
   tmdbCalls = [];
   store = new Map();
+  subrequests = 0;
+  tmdbAnswer = { results: [{ id: 42, title: "Found", release_date: "2020-01-01" }] };
 });
 
 const post = async (body, { token = "good-token", site = "same-origin" } = {}) => {
@@ -184,9 +191,32 @@ test("the matcher checks the batch", async () => {
 test("the matcher answers in order and shares the TMDB cache", async () => {
   const first = await post({ films: [{ title: "Found", year: 2020 }, { title: "" }] });
   assert.equal(first.status, 200);
-  assert.deepEqual((await first.json()).results, [{ id: 42, title: "Found", poster_path: null, release_date: "2020-01-01" }, null]);
+  assert.deepEqual(await first.json(), { results: [{ id: 42, title: "Found", poster_path: null, release_date: "2020-01-01" }, null], retry: [] });
   assert.equal(tmdbCalls.length, 1);
   assert.match(tmdbCalls[0], /search\/movie\?.*primary_release_year=2020/);
   await post({ films: [{ title: "Found", year: 2020 }] });
   assert.equal(tmdbCalls.length, 1, "the second time comes from the cache");
+});
+
+test("a batch of films nobody can find stays under the free plan's 50 subrequests", async () => {
+  tmdbAnswer = { results: [], movie_results: [] }; // every lookup misses: three each
+  const films = Array.from({ length: MAX_BATCH }, (_, index) => ({ title: `Nothing ${index}`, year: 2001, imdbId: `tt100000${index}` }));
+  const response = await post({ films });
+  assert.equal(response.status, 200);
+  const { results, retry } = await response.json();
+  assert.equal(results.length, MAX_BATCH);
+  assert.ok(subrequests <= 50, `${subrequests} subrequests`);
+  assert.ok(retry.length < MAX_BATCH, "most films are answered");
+});
+
+test("the member's import budget counts films, once per request", async () => {
+  const many = Array.from({ length: MAX_BATCH }, (_, index) => ({ title: `Film ${index}`, year: 2020 }));
+  let status = 200;
+  let requests = 0;
+  while (status === 200 && requests < 200) {
+    status = (await post({ films: many })).status;
+    requests += 1;
+  }
+  assert.equal(status, 429);
+  assert.equal(requests - 1, 600 / MAX_BATCH, "600 films a minute");
 });

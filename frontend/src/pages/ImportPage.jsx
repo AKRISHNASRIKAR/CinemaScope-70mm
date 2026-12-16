@@ -13,7 +13,7 @@ import { isZip, readZipCsvs } from "@/lib/import/zip";
 import { supabase } from "@/lib/supabase";
 
 /* Batches of films sent to /api/import/match at once. */
-const MATCH_CONCURRENCY = 4;
+const MATCH_CONCURRENCY = 6;
 /* Without the matcher (an old deploy), films looked up one by one through the TMDB proxy. */
 const LOOKUP_CONCURRENCY = 6;
 const WRITE_BATCH = 400;
@@ -40,7 +40,8 @@ async function patiently(call, tries = 5) {
 /* TMDB through the public proxy, for the one-by-one fallback. */
 const proxyLookup = (path, params) => patiently(() => fetcher(`${path}?${new URLSearchParams(params)}`)).catch(() => null);
 
-/* One batch through /api/import/match. Null means the matcher isn't there
+/* One batch through /api/import/match: { results, retry }, `retry` being the
+   films (by index) the server ran out of room for. Null means the matcher isn't there
    (vite dev without a deploy, or an older deploy): look films up one by one. */
 async function matchOnServer(batch) {
   const { data } = await supabase.auth.getSession();
@@ -57,7 +58,8 @@ async function matchOnServer(batch) {
   });
   if ([404, 405].includes(response.status) || !response.headers.get("Content-Type")?.includes("json")) return null;
   if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || "Couldn't find your films. Try again.");
-  return (await response.json()).results;
+  const { results, retry = [] } = await response.json();
+  return { results, retry };
 }
 
 /* Runs task over items, a few at a time, reporting progress. */
@@ -108,6 +110,88 @@ const Option = ({ checked, onChange, label, count }) => (
   </label>
 );
 
+const LockIcon = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style={{ flexShrink: 0 }}>
+    <path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
+  </svg>
+);
+
+const StepAction = ({ href, label }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="import-step-action font-body font-semibold focus-ring">
+    {label}
+    <span className="sr-only"> (opens in a new tab)</span>
+  </a>
+);
+
+/* One service's three steps: open its settings, export, drop the file. The
+   last card takes a dropped file as well as its Choose button. */
+const SourceSteps = ({ name, brings, steps, accept, disabled, onFiles }) => {
+  const input = useRef(null);
+  const [over, setOver] = useState(false);
+  const tones = ["open", "export", "drop"];
+  return (
+    <section className="import-source" aria-labelledby={`import-${name}`}>
+      <h2 id={`import-${name}`} className="font-wordmark font-black uppercase" style={{ fontSize: "clamp(1.5rem, 2.6vw, 2.1rem)", letterSpacing: "-0.03em" }}>
+        {name}
+      </h2>
+      <p className="font-body text-white/60" style={{ fontSize: "0.88rem", marginTop: "0.3rem" }}>{brings}</p>
+      <ol className="import-steps">
+        {steps.map((step, index) => {
+          const isDrop = Boolean(step.drop);
+          return (
+            <li
+              key={step.title}
+              className={`import-step import-step-${tones[index]}${isDrop && over ? " is-over" : ""}`}
+              {...(isDrop && {
+                onDragOver: (event) => {
+                  event.preventDefault();
+                  setOver(true);
+                },
+                onDragLeave: () => setOver(false),
+                onDrop: (event) => {
+                  event.preventDefault();
+                  setOver(false);
+                  if (!disabled) onFiles([...event.dataTransfer.files]);
+                },
+              })}
+            >
+              <span className="import-step-number font-wordmark font-black" aria-hidden="true">{index + 1}</span>
+              <div className="import-step-text">
+                <p className="font-body font-semibold">{step.title}</p>
+                {step.note && <p className="font-body import-step-note">{step.note}</p>}
+              </div>
+              <div className="import-step-actions">
+                {step.action && <StepAction {...step.action} />}
+                {step.actions?.map((action) => <StepAction key={action.label} {...action} />)}
+                {isDrop && (
+                  <>
+                    <button type="button" onClick={() => input.current?.click()} disabled={disabled} className="import-step-action font-body font-semibold cursor-pointer focus-ring">
+                      {step.drop}
+                      <span className="sr-only"> a file from {name}</span>
+                    </button>
+                    <input
+                      ref={input}
+                      type="file"
+                      accept={accept}
+                      multiple
+                      className="sr-only"
+                      tabIndex={-1}
+                      onChange={(event) => {
+                        onFiles([...event.target.files]);
+                        event.target.value = "";
+                      }}
+                    />
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
 const ImportPage = () => {
   const { user } = useSession();
   const { profile, update: updateProfile } = useMyProfile();
@@ -119,7 +203,6 @@ const ImportPage = () => {
   const [matches, setMatches] = useState([]);
   const [choices, setChoices] = useState({ watched: true, ratings: true, reviews: true, watchlist: true, favourites: true, bio: true, keepMine: true });
   const [result, setResult] = useState(null);
-  const input = useRef(null);
 
   const entries = useMemo(() => mergeExports(files), [files]);
   const matched = matches.filter((item) => item.film);
@@ -195,16 +278,27 @@ const ImportPage = () => {
         batches,
         MATCH_CONCURRENCY,
         async (start) => {
-          const batch = entries.slice(start, start + MAX_BATCH);
-          const results = onServer ? await matchOnServer(batch) : null;
-          if (results) {
-            batch.forEach((entry, offset) => (found[start + offset] = { entry, film: results[offset] ?? null }));
-            tick(batch.length);
-            return;
+          // Offsets in this batch still to match; the server may hand some back.
+          let pending = entries.slice(start, start + MAX_BATCH).map((_, offset) => offset);
+          while (pending.length && onServer) {
+            const answer = await matchOnServer(pending.map((offset) => entries[start + offset]));
+            if (!answer) {
+              onServer = false;
+              break;
+            }
+            const handedBack = new Set(answer.retry);
+            pending.forEach((offset, index) => {
+              if (handedBack.has(index)) return;
+              found[start + offset] = { entry: entries[start + offset], film: answer.results[index] ?? null };
+              tick(1);
+            });
+            // No progress at all: look the rest up one by one.
+            if (handedBack.size === pending.length) break;
+            pending = pending.filter((_, index) => handedBack.has(index));
           }
-          onServer = false;
-          await eachLimited(batch, Math.ceil(LOOKUP_CONCURRENCY / MATCH_CONCURRENCY), async (entry, offset) => {
-            found[start + offset] = { entry, film: await findFilm(entry, proxyLookup) };
+          await eachLimited(pending, Math.ceil(LOOKUP_CONCURRENCY / MATCH_CONCURRENCY), async (offset) => {
+            if (found[start + offset]) return;
+            found[start + offset] = { entry: entries[start + offset], film: await findFilm(entries[start + offset], proxyLookup) };
             tick(1);
           }, () => {});
         },
@@ -300,56 +394,51 @@ const ImportPage = () => {
   return (
     <div className="min-h-screen bg-base text-white">
       <SEO title="Import from Letterboxd or IMDb" canonicalPath="/import" noIndex />
-      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)", maxWidth: "52rem" }}>
+      <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)", maxWidth: "72rem" }}>
         <h1 className="font-wordmark font-black uppercase" style={heading}>Bring your films</h1>
         <p className="font-body text-white/75" style={{ fontSize: "1rem", lineHeight: 1.6, marginTop: "1rem", maxWidth: "40rem" }}>
           Move what you&rsquo;ve watched, your ratings, reviews, watchlist and favourite four from Letterboxd or IMDb. Nothing is saved until
           you check the matches and choose Import.
         </p>
 
-        <Step number={1} title="Get your export">
-          <div className="grid sm:grid-cols-2 font-body text-white/75" style={{ gap: "1.25rem", fontSize: "0.9rem", lineHeight: 1.6 }}>
-            <div>
-              <h3 className="font-semibold text-white">Letterboxd</h3>
-              <p>
-                Settings → Import &amp; Export → <strong className="text-white">Export your data</strong>. Letterboxd emails you a .zip: choose it as it
-                is, no need to unzip it.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-semibold text-white">IMDb</h3>
-              <p>
-                Open <strong className="text-white">Your ratings</strong> or <strong className="text-white">Your watchlist</strong>, then ⋯ →
-                Export. IMDb emails the CSV, or it appears under Exports.
-              </p>
-            </div>
-          </div>
-        </Step>
+        <div className="import-sources">
+          <SourceSteps
+            name="Letterboxd"
+            brings="Diary, ratings, reviews, watchlist and favourite four"
+            disabled={phase !== "choose"}
+            onFiles={readFiles}
+            accept=".zip,application/zip,.csv,text/csv"
+            steps={[
+              { title: "Open your Letterboxd settings.", action: { label: "Open", href: "https://letterboxd.com/settings/data/" } },
+              { title: "Choose \u201cExport your data.\u201d", note: "A .zip downloads. No need to unzip it." },
+              { title: "Drop the zip here.", drop: "Choose" },
+            ]}
+          />
+          <SourceSteps
+            name="IMDb"
+            brings="Ratings and watchlist"
+            disabled={phase !== "choose"}
+            onFiles={readFiles}
+            accept=".csv,text/csv"
+            steps={[
+              {
+                title: "Open your IMDb ratings or watchlist.",
+                actions: [
+                  { label: "Ratings", href: "https://www.imdb.com/list/ratings" },
+                  { label: "Watchlist", href: "https://www.imdb.com/list/watchlist" },
+                ],
+              },
+              { title: "Choose \u22ef, then Export.", note: "IMDb makes a .csv. It\u2019s under Your exports when it\u2019s ready.", action: { label: "Exports", href: "https://www.imdb.com/exports/" } },
+              { title: "Drop the CSV here.", drop: "Choose" },
+            ]}
+          />
+          <p className="import-safe font-body">
+            <LockIcon />
+            Your files are read once, in this browser. Only film titles are sent, to find each film; nothing is saved until you choose Import.
+          </p>
+        </div>
 
-        <Step number={2} title="Choose the files">
-          <div
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (phase === "choose") readFiles([...event.dataTransfer.files]);
-            }}
-            className="flex flex-col items-center justify-center rounded-card border border-dashed border-white/20 bg-white/[0.03] text-center"
-            style={{ padding: "2rem 1.25rem", gap: "0.75rem" }}
-          >
-            <p className="font-body text-white/70" style={{ fontSize: "0.92rem" }}>Drop your Letterboxd .zip or the .csv files here, or</p>
-            <button
-              type="button"
-              onClick={() => input.current?.click()}
-              disabled={phase !== "choose"}
-              className="rounded-full bg-white font-body font-semibold text-black hover:bg-white/85 cursor-pointer disabled:opacity-40 focus-ring"
-              style={{ padding: "0.6rem 1.4rem", fontSize: "0.88rem" }}
-            >
-              Choose files
-            </button>
-            <p className="font-body text-white/45" style={{ fontSize: "0.8rem" }}>The file is read on this device. Only film titles are looked up.</p>
-            <input ref={input} type="file" accept=".zip,application/zip,.csv,text/csv" multiple className="sr-only" onChange={(event) => readFiles([...event.target.files])} />
-          </div>
-
+        <div>
           {files.length > 0 && (
             <ul className="flex flex-col font-body" style={{ gap: "0.4rem", marginTop: "1rem", fontSize: "0.88rem", listStyle: "none" }}>
               {files.map((file) => (
@@ -391,10 +480,10 @@ const ImportPage = () => {
               </div>
             </div>
           )}
-        </Step>
+        </div>
 
         {(phase === "review" || phase === "saving") && (
-          <Step number={3} title="Check and import">
+          <Step number={4} title="Check and import">
             <p className="font-body text-white/75" style={{ fontSize: "0.92rem" }}>
               Found {matched.length} of {matches.length} films.
               {unmatched.length > 0 && " The rest are listed below and won't be imported."}
@@ -459,7 +548,7 @@ const ImportPage = () => {
         )}
 
         {phase === "done" && result && (
-          <Step number={3} title="Done">
+          <Step number={4} title="Done">
             <p className="font-body text-white/85" style={{ fontSize: "1rem", lineHeight: 1.6 }} role="status">
               Imported {result.watched} watched {result.watched === 1 ? "film" : "films"}, {result.ratings} {result.ratings === 1 ? "rating" : "ratings"} and{" "}
               {result.watchlist} watchlist {result.watchlist === 1 ? "film" : "films"}

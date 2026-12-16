@@ -1,7 +1,12 @@
 // Cloudflare Pages Function: POST /api/import/match
 //
-//   body    { "films": [{ "title": "Arrival", "year": 2016, "imdbId": null }, …] }  (at most 15)
-//   answer  { "results": [{ "id": 329865, "title": "Arrival", "poster_path": "/x.jpg", "release_date": "2016-11-10" } | null, …] }
+//   body    { "films": [{ "title": "Arrival", "year": 2016, "imdbId": null }, …] }  (at most 5)
+//   answer  { "results": [{ "id": 329865, "title": "Arrival", "poster_path": "/x.jpg", "release_date": "2016-11-10" } | null, …],
+//             "retry": [2] }   films (by index) not looked up this time: send them again
+//
+// A Function may make 50 subrequests on the free plan (cache reads and writes
+// count). Lookups stop before that, and any film left over is in "retry"
+// rather than failing the whole request.
 //
 // Finds the TMDB film for each title of a Letterboxd or IMDb import. A big
 // export is thousands of films, far past the public proxy's 60 TMDB calls a
@@ -14,18 +19,23 @@
 
 import { handleTmdb, methodNotAllowed } from "../../../shared/tmdbProxy.mjs";
 import { isCrossSite } from "../../../shared/tmdbRequest.mjs";
-import { MAX_BATCH, matchBatch } from "../../../frontend/src/lib/import/match.js";
+import { takeBudget } from "../../../shared/rateLimit.mjs";
+import { MAX_BATCH, findFilm } from "../../../frontend/src/lib/import/match.js";
 
-/* TMDB calls a minute for one member's import: about 2,700 films in three
-   minutes. Cached answers don't count. */
-export const IMPORT_CALLS_PER_MINUTE = 1500;
+/* Films a minute one member may match: about 2,700 films in five minutes. */
+export const IMPORT_FILMS_PER_MINUTE = 600;
+
+/* Subrequests one request may use on lookups: 50, less the sign-in check, the
+   budget's two cache operations and a spare. Each lookup can take three. */
+const LOOKUP_SUBREQUESTS = 45;
+const PER_LOOKUP = 3;
 
 /* Fifteen titles of up to 300 characters, with room to spare. */
 const MAX_BYTES = 16_384;
 
 const json = (status, body) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-class OverBudget extends Error {}
+class OutOfRoom extends Error {}
 
 /** The signed-in member's id, or null. Exported for the tests. */
 export async function memberId(request, env) {
@@ -58,19 +68,28 @@ export async function onRequestPost({ request, env, waitUntil }) {
     return json(400, { error: "bad_request", message: `Send 1 to ${MAX_BATCH} films.` });
   }
 
-  const budget = { name: `import-${userId}`, limit: IMPORT_CALLS_PER_MINUTE };
+  const allowed = await takeBudget({ request, cache: caches.default, waitUntil, name: `import-${userId}`, limit: IMPORT_FILMS_PER_MINUTE, cost: films.length });
+  if (!allowed) return json(429, { error: "rate_limited", message: "Too many films at once. Try again in a minute." });
+
+  let used = 0;
   const lookup = async (path, params) => {
-    const response = await handleTmdb({ request, env, waitUntil, path, searchParams: new URLSearchParams(params), internal: true, budget });
-    if (response.status === 429) throw new OverBudget();
+    if (used + PER_LOOKUP > LOOKUP_SUBREQUESTS) throw new OutOfRoom();
+    used += PER_LOOKUP;
+    const response = await handleTmdb({ request, env, waitUntil, path, searchParams: new URLSearchParams(params), internal: true, metered: false });
     return response.ok ? response.json() : null;
   };
 
-  try {
-    return json(200, { results: await matchBatch(films, lookup) });
-  } catch (error) {
-    if (error instanceof OverBudget) return json(429, { error: "rate_limited", message: "Too many films at once. Try again in a minute." });
-    throw error;
-  }
+  const retry = [];
+  const results = await Promise.all(
+    films.map((film, index) =>
+      findFilm(film, lookup).catch((error) => {
+        if (!(error instanceof OutOfRoom)) throw error;
+        retry.push(index);
+        return null;
+      })
+    )
+  );
+  return json(200, { results, retry: retry.sort((a, b) => a - b) });
 }
 
 export const onRequest = methodNotAllowed;

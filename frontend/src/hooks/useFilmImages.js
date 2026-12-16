@@ -12,13 +12,17 @@ import { pickTextlessPoster, pickTitleLogo, textlessBackdrops } from "@/lib/util
  *   logoOnly — skip posters and stills (a third of the size); for lists
  *   enabled  — false holds the request back, e.g. until a card is near view
  */
+/** The SWR key (and proxy path) of a film's /images request. */
+export function filmImagesKey(film, { logoOnly = false } = {}) {
+  if (!film?.id) return null;
+  const language = film.original_language;
+  const languages = [...new Set(["en", language].filter(Boolean)), ...(logoOnly ? [] : ["null"])].join(",");
+  return `/movie/${film.id}/images?include_image_language=${languages}`;
+}
+
 export function useFilmImages(film, { logoOnly = false, enabled = true } = {}) {
   const language = film?.original_language;
-  const languages = [...new Set(["en", language].filter(Boolean)), ...(logoOnly ? [] : ["null"])].join(",");
-  const { data, error } = useSWR(
-    enabled && film?.id ? `/movie/${film.id}/images?include_image_language=${languages}` : null,
-    fetcher
-  );
+  const { data, error } = useSWR(enabled ? filmImagesKey(film, { logoOnly }) : null, fetcher);
 
   return useMemo(
     () => ({

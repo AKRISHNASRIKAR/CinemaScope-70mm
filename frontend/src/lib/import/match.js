@@ -3,8 +3,10 @@
 // functions/api/import/match.js runs it at the edge, and the tests run it in
 // plain Node. `lookup(path, params)` returns TMDB's JSON, or null.
 
-/** Most films sent to /api/import/match at once (each can cost three TMDB calls). */
-export const MAX_BATCH = 15;
+/** Most films sent to /api/import/match at once. Each can take three lookups,
+    and a lookup up to three subrequests (cache read, TMDB, cache write), under
+    the free plan's 50 per request. */
+export const MAX_BATCH = 5;
 
 /** The parts of an entry worth sending, checked, so a request can't smuggle anything else. */
 export function cleanEntry(entry) {

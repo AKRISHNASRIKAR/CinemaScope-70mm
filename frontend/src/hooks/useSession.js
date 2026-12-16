@@ -43,6 +43,10 @@ export function useSession() {
       options: { redirectTo: `${window.location.origin}/` },
     }) ?? missingSupabase();
 
+  // From Google's own button (components/auth/GoogleSignIn.jsx).
+  const signInWithGoogleIdToken = (token, nonce) =>
+    supabase?.auth.signInWithIdToken({ provider: 'google', token, nonce }) ?? missingSupabase();
+
   const signInWithGitHub = () =>
     supabase?.auth.signInWithOAuth({
       provider: 'github',
@@ -69,6 +73,7 @@ export function useSession() {
     isLoading,
     signOut,
     signInWithGoogle,
+    signInWithGoogleIdToken,
     signInWithGitHub,
     signInWithEmail,
     signUpWithEmail,

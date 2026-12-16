@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import useSWR from "swr";
+import useSWR, { preload as preloadData } from "swr";
 
 import BillingBlock from "@/components/ui/BillingBlock";
 import FittedArt from "@/components/ui/FittedArt";
 import TitleLogo from "@/components/ui/TitleLogo";
-import { useFilmImages } from "@/hooks/useFilmImages";
+import { HomeHeroSkeleton } from "@/components/ui/Skeletons";
+import { filmImagesKey, useFilmImages } from "@/hooks/useFilmImages";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { fetcher } from "@/lib/api/fetcher";
-import { billingLines } from "@/lib/utils/filmArt";
-import { backdropUrl } from "@/lib/utils/tmdbImage";
+import { TITLE_LOGO_WIDTH, billingLines, pickTitleLogo } from "@/lib/utils/filmArt";
+import { backdropUrl, tmdbImage } from "@/lib/utils/tmdbImage";
 import { monthDay } from "@/lib/utils/formatDate";
 
 /* How long each film stays before the next comes round. */
@@ -24,6 +25,55 @@ const preload = (src) =>
     img.onerror = resolve;
     img.src = src;
   });
+
+/* Longest the hero waits for everything before showing what it has. */
+const REVEAL_PATIENCE_MS = 2200;
+
+/**
+ * True once the hero can appear whole: the lead still, the lead's credits and
+ * every film's title logo, all fetched at the same time. Without this each
+ * piece popped in as it came (dates first, then art, logos, cast). Gives up
+ * waiting after REVEAL_PATIENCE_MS; whatever is late then fills in as before.
+ */
+function useHeroReady(films, lead, pending) {
+  const [ready, setReady] = useState(false);
+  const ids = films.map((film) => film.id).join();
+
+  useEffect(() => {
+    if (ready || !lead) return undefined;
+    let live = true;
+    const logo = (film) =>
+      preloadData(filmImagesKey(film), fetcher)
+        .then((data) => {
+          const found = pickTitleLogo(data, film.original_language);
+          return found && preload(tmdbImage(TITLE_LOGO_WIDTH, found.file_path));
+        })
+        .catch(() => {});
+    const everything = Promise.all([
+      preload(backdropUrl(lead.still, "w1280")),
+      preloadData(`/movie/${lead.id}/credits`, fetcher).catch(() => {}),
+      ...films.map(logo),
+    ]);
+    // More films are still being chosen: fetch, but wait for them to be known.
+    if (pending) return () => (live = false);
+    const timer = setTimeout(() => live && setReady(true), REVEAL_PATIENCE_MS);
+    everything.then(() => live && setReady(true));
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `ids` stands for `films`
+  }, [ids, lead, pending, ready]);
+
+  // Never wait on the film list for ever: after the cap, show the lead alone.
+  useEffect(() => {
+    if (ready) return undefined;
+    const timer = setTimeout(() => setReady(true), REVEAL_PATIENCE_MS * 2);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  return ready;
+}
 
 /* One layer of hero art. A new layer fades in over the one before it (see
    .hero-art-in); once it is opaque the old layer is dropped. */
@@ -132,6 +182,7 @@ const ActiveFilm = ({ film }) => {
 const OpeningNightHero = ({ films, pending = false }) => {
   const reduceMotion = useReducedMotion();
   const [active, setActive] = useState(films[0]);
+  const ready = useHeroReady(films, films[0], pending);
 
   /* The art on screen: the current film's, plus the one it is fading in over. */
   const artKey = active ? `${active.id}${active.still}` : "";
@@ -162,7 +213,7 @@ const OpeningNightHero = ({ films, pending = false }) => {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
-  const rotates = !pending && byDate.length > 1 && !reduceMotion;
+  const rotates = ready && !pending && byDate.length > 1 && !reduceMotion;
   const holding = hovered || focused || hidden;
 
   useEffect(() => {
@@ -199,9 +250,10 @@ const OpeningNightHero = ({ films, pending = false }) => {
     if (!button) return;
     const offset = button.getBoundingClientRect().left - row.getBoundingClientRect().left;
     row.scrollLeft += offset - (row.clientWidth - button.offsetWidth) / 2;
-  }, [active?.id]);
+  }, [active?.id, ready]);
 
   if (!active) return null;
+  if (!ready) return <HomeHeroSkeleton />;
 
   return (
     <section

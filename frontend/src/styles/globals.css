@@ -2061,3 +2061,89 @@ section[id] {
     padding: calc(var(--navbar-height, 3.5rem) + 2rem) clamp(2rem, 4vw, 4rem) 3rem;
   }
 }
+
+/* ── Import page: the two services' steps side by side (ImportPage.jsx) ── */
+.import-sources {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+@media (min-width: 52rem) {
+  .import-sources { grid-template-columns: 1fr 1fr; }
+  .import-safe { grid-column: 1 / -1; }
+}
+.import-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+}
+.import-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 5.5rem;
+  padding: 1rem 1.1rem 1rem 1.25rem;
+  border-radius: 1rem;
+  color: var(--color-section-light);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.import-step-open { background: var(--color-step-open); }
+.import-step-export { background: var(--color-step-export); color: var(--color-ink); }
+.import-step-drop { background: var(--color-step-drop); }
+.import-step-drop.is-over {
+  transform: scale(1.015);
+  box-shadow: 0 0 0 3px var(--color-section-light);
+}
+.import-step-number { font-size: clamp(2.2rem, 3.4vw, 2.8rem); line-height: 1; min-width: 1.6ch; }
+.import-step-text p:first-child { font-size: clamp(0.98rem, 1.3vw, 1.08rem); line-height: 1.3; }
+.import-step-note { font-size: 0.85rem; line-height: 1.4; margin-top: 0.2rem; opacity: 0.85; }
+.import-step-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.4rem; }
+.import-step-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1rem;
+  border-radius: 0.65rem;
+  background: var(--color-section-light);
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+.import-step-action:hover { background: var(--color-white); }
+.import-step-action:disabled { opacity: 0.5; cursor: default; }
+.import-safe {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--color-step-safe);
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+@media (max-width: 30rem) {
+  .import-step { grid-template-columns: auto 1fr; }
+  .import-step-actions { grid-column: 2; justify-content: flex-start; }
+}
+
+/* ── Sign-in: our Google button, with Google's real one over it (GoogleSignIn.jsx) ── */
+.google-sign-in { position: relative; }
+.google-sign-in-button {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 0.01;
+}
+.google-sign-in:hover .google-sign-in-face button { background-color: rgb(255 255 255 / 0.2); }
+.google-sign-in:focus-within .google-sign-in-face button {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}

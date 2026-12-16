@@ -26,7 +26,7 @@
 //   X-Cache-Age: <seconds since the copy was fetched>   (HIT/STALE only)
 
 import { ALLOWED_PATH, isCrossSite, normalizedQuery } from "./tmdbRequest.mjs";
-import { takeBudget, takeUpstreamCall } from "./rateLimit.mjs";
+import { takeUpstreamCall } from "./rateLimit.mjs";
 import { cacheDecision } from "./tmdbCache.mjs";
 import { mayUseTmdb } from "./bots.mjs";
 
@@ -96,11 +96,12 @@ const clientResponse = (body, cacheStatus, ageSeconds) =>
  * One proxied TMDB request. `request` is the visitor's (for the budget and
  * the checks); `path` and `searchParams` say what to look up. `internal` is
  * set by the link-preview functions, which call this in-process instead of
- * over HTTP, and have done their own caller checks. `budget` ({ name, limit })
- * replaces the visitor's budget of TMDB calls with another one: the import
- * matcher gives signed-in members a larger one of their own.
+ * over HTTP, and have done their own caller checks. `metered: false` skips the
+ * visitor's budget of TMDB calls: the import matcher charges its own budget
+ * once per request instead (two cache operations per lookup would use up the
+ * free plan's 50 subrequests).
  */
-export async function handleTmdb({ request, env, waitUntil, path, searchParams, internal = false, budget = null }) {
+export async function handleTmdb({ request, env, waitUntil, path, searchParams, internal = false, metered = true }) {
   const url = new URL(request.url);
 
   if (!ALLOWED_PATH.test(path)) return errorResponse(404, "not_found", "Unknown TMDB resource.");
@@ -109,7 +110,7 @@ export async function handleTmdb({ request, env, waitUntil, path, searchParams, 
     if (!mayUseTmdb(request)) return errorResponse(403, "forbidden", "Automated clients may not use this proxy.");
   }
 
-  const takeCall = budget ? (args) => takeBudget({ ...args, ...budget }) : takeUpstreamCall;
+  const takeCall = metered ? takeUpstreamCall : async () => true;
   const query = normalizedQuery(searchParams);
   const ttl = ttlFor(path);
 

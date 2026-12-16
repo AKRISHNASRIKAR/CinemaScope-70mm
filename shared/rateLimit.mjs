@@ -26,19 +26,19 @@ export function counterKey(origin, name, ip, now = Date.now()) {
 }
 
 /**
- * Counts one use of the `name` budget for this request's IP and says whether
- * it may go ahead. `cache` is caches.default (passed in so tests can use a
+ * Counts `cost` uses (default one) of the `name` budget for this request's IP
+ * and says whether it may go ahead. `cache` is caches.default (passed in so tests can use a
  * fake). The write happens in waitUntil so the visitor never waits for it.
  */
-export async function takeBudget({ request, cache, waitUntil, name, limit, now = Date.now() }) {
+export async function takeBudget({ request, cache, waitUntil, name, limit, cost = 1, now = Date.now() }) {
   const key = counterKey(new URL(request.url).origin, name, clientIp(request), now);
   const hit = await cache.match(key);
   const used = hit ? Number(await hit.text()) || 0 : 0;
-  if (used >= limit) return false;
+  if (used + cost > limit) return false;
   waitUntil(
     cache.put(
       key,
-      new Response(String(used + 1), { headers: { "Cache-Control": `max-age=${WINDOW_SECONDS * 2}` } })
+      new Response(String(used + cost), { headers: { "Cache-Control": `max-age=${WINDOW_SECONDS * 2}` } })
     )
   );
   return true;
