@@ -26,7 +26,7 @@
 //   X-Cache-Age: <seconds since the copy was fetched>   (HIT/STALE only)
 
 import { ALLOWED_PATH, isCrossSite, normalizedQuery } from "./tmdbRequest.mjs";
-import { takeUpstreamCall } from "./rateLimit.mjs";
+import { takeBudget, takeUpstreamCall } from "./rateLimit.mjs";
 import { cacheDecision } from "./tmdbCache.mjs";
 import { mayUseTmdb } from "./bots.mjs";
 
@@ -96,9 +96,11 @@ const clientResponse = (body, cacheStatus, ageSeconds) =>
  * One proxied TMDB request. `request` is the visitor's (for the budget and
  * the checks); `path` and `searchParams` say what to look up. `internal` is
  * set by the link-preview functions, which call this in-process instead of
- * over HTTP, and have done their own caller checks.
+ * over HTTP, and have done their own caller checks. `budget` ({ name, limit })
+ * replaces the visitor's budget of TMDB calls with another one: the import
+ * matcher gives signed-in members a larger one of their own.
  */
-export async function handleTmdb({ request, env, waitUntil, path, searchParams, internal = false }) {
+export async function handleTmdb({ request, env, waitUntil, path, searchParams, internal = false, budget = null }) {
   const url = new URL(request.url);
 
   if (!ALLOWED_PATH.test(path)) return errorResponse(404, "not_found", "Unknown TMDB resource.");
@@ -107,6 +109,7 @@ export async function handleTmdb({ request, env, waitUntil, path, searchParams, 
     if (!mayUseTmdb(request)) return errorResponse(403, "forbidden", "Automated clients may not use this proxy.");
   }
 
+  const takeCall = budget ? (args) => takeBudget({ ...args, ...budget }) : takeUpstreamCall;
   const query = normalizedQuery(searchParams);
   const ttl = ttlFor(path);
 
@@ -148,7 +151,7 @@ export async function handleTmdb({ request, env, waitUntil, path, searchParams, 
 
   // ── 2. Recently expired: answer now, refresh after the response ──────────
   if (decision === "revalidate") {
-    if (!inflight.has(cacheKey.url) && (await takeUpstreamCall({ request, cache, waitUntil }))) {
+    if (!inflight.has(cacheKey.url) && (await takeCall({ request, cache, waitUntil }))) {
       waitUntil(refresh().catch(() => {})); // a failed refresh changes nothing; the next request tries again
     }
     return clientResponse(cached.body, "STALE", ageSeconds);
@@ -156,7 +159,7 @@ export async function handleTmdb({ request, env, waitUntil, path, searchParams, 
 
   // ── 3. Missing or too old: fetch from TMDB first ─────────────────────────
   // Joining a call that is already running costs nothing; a new one is counted.
-  if (!inflight.has(cacheKey.url) && !(await takeUpstreamCall({ request, cache, waitUntil }))) {
+  if (!inflight.has(cacheKey.url) && !(await takeCall({ request, cache, waitUntil }))) {
     return cached
       ? clientResponse(cached.body, "STALE", ageSeconds)
       : errorResponse(429, "rate_limited", "Too many new requests. Try again in a minute.");

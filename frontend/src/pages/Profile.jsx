@@ -291,6 +291,27 @@ const Profile = () => {
         </section>
       )}
 
+      {tab === "films" && !historyLoading && history.length === 0 && (
+        <section aria-labelledby="bring-films" className="band w-full bg-section-dark text-white border-t border-white/10" style={{ padding: "clamp(2.5rem, 6vw, 5rem) 0" }}>
+          <div style={{ padding: "0 var(--band-gutter)" }}>
+            <h2 id="bring-films" className="font-wordmark font-black uppercase" style={{ fontSize: "clamp(2rem, 4.4vw, 3.5rem)", lineHeight: 0.95, letterSpacing: "-0.04em", maxWidth: "14ch" }}>
+              Already on Letterboxd?
+            </h2>
+            <p className="font-body text-white/75" style={{ fontSize: "1rem", lineHeight: 1.6, marginTop: "1rem", maxWidth: "36rem" }}>
+              Bring your diary, ratings, reviews, watchlist and favourite four. Choose the .zip Letterboxd emails you; nothing is saved until you check it.
+            </p>
+            <div className="flex flex-wrap items-center" style={{ gap: "0.75rem", marginTop: "1.5rem" }}>
+              <Link to="/import" className="rounded-full bg-white font-body font-semibold text-ink hover:bg-white/85 focus-ring" style={{ padding: "0.75rem 1.6rem", fontSize: "0.92rem" }}>
+                Import from Letterboxd
+              </Link>
+              <Link to="/import" className="rounded-full border border-white/20 font-body font-semibold text-white hover:bg-white/10 focus-ring" style={{ padding: "0.7rem 1.4rem", fontSize: "0.92rem" }}>
+                IMDb instead
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {tab === "films" && profile?.favorite_film_ids?.length > 0 && (
         <Band id="favourites" tone="dark" title="Favourite four">
           <FavouriteFour ids={profile.favorite_film_ids} />
@@ -303,7 +324,10 @@ const Profile = () => {
             {watchedThisYear ? (
               <FilmTimeline periods={months} label={`Films watched in ${year}, by month`} tone="cream" axisLabel={(period) => period.short} />
             ) : (
-              <Empty tone="cream">Mark a film as watched on its page and it lands here.</Empty>
+              <Empty tone="cream">
+                Mark a film as watched on its page and it lands here, or{" "}
+                <Link to="/import" className="text-ink underline underline-offset-2">import your Letterboxd history</Link>.
+              </Empty>
             )}
           </Band>
 

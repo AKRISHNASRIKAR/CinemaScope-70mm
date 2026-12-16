@@ -38,7 +38,7 @@ test("merges files into one entry per film, converting ratings", () => {
   const byTitle = Object.fromEntries(entries.map((entry) => [entry.title, entry]));
   assert.deepEqual(Object.keys(byTitle).sort(), ["Arrival", "Dune", "Sicario"]);
   assert.equal(byTitle.Arrival.rating, 9);
-  assert.equal(byTitle.Arrival.watchedAt, "2024-03-04");
+  assert.equal(byTitle.Arrival.watchedAt, "2024-01-02", "without a diary, the first day it was logged");
   assert.equal(byTitle.Arrival.watchlist, false, "watched films leave the watchlist");
   assert.equal(byTitle.Sicario.watchlist, true);
   assert.equal(byTitle.Dune.imdbId, "tt1160419");

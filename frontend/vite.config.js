@@ -57,6 +57,9 @@ export default defineConfig(({ mode }) => {
         // proxy's host, which may be somewhere else). HERO_ART_DEV_ORIGIN
         // overrides it.
         "/api/hero-art": { target: heroArtOrigin, changeOrigin: true },
+        // The import matcher (functions/api/import/match.js) has no dev
+        // version; the import page falls back to the TMDB proxy without it.
+        "/api/import": { target: heroArtOrigin, changeOrigin: true },
         "/api/tmdb": {
           target: remoteProxy ? remoteProxy.origin : "https://api.themoviedb.org",
           changeOrigin: true,
