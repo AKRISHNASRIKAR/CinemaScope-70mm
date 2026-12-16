@@ -214,6 +214,7 @@ src/
 - **HomePage:** Each `GenreRow` initiates its own fetch concurrently; a slow row doesn't block others.
 - **Shared Fetcher:** `src/lib/api/fetcher.js` provides a centralized `fetcher` and `parallelFetcher`. Relative TMDB paths are requested from same-origin `/api/tmdb/<path>`.
 - **TMDB proxy:** `functions/api/tmdb/[[path]].js` (repo root) is a Cloudflare Pages Function that adds the TMDB key, caches at the edge per endpoint TTL, and serves a stale copy if TMDB is down. In `vite dev` the same path is served by the dev-server proxy in `frontend/vite.config.js`.
+- **Vercel previews:** the repo is also connected to Vercel, which builds `dev` pushes as previews. `vercel.json` points it at `frontend/dist` (the monorepo build output) and forwards `/api/*` to the Cloudflare site, since the Pages Functions don't run on Vercel. All Vercel visitors share one per-IP TMDB budget there, so it suits previews, not real traffic.
 - **Hosting:** frontend + TMDB proxy on Cloudflare Pages at `https://cscope.akrishnasrikar.dev` (custom domain; DNS for akrishnasrikar.dev is on Cloudflare, `cscope.pages.dev` redirects to it); Postgres, auth and the user-data Edge Functions on Supabase.
 
 ---
