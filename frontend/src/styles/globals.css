@@ -2147,3 +2147,79 @@ section[id] {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
+
+/* ── Profile: diary, lists, liked (Figma "Profile C Diary", "Profile D Lists/Liked") ── */
+.diary-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+}
+@media (min-width: 1024px) {
+  .diary-layout { grid-template-columns: minmax(0, 1fr) 20rem; gap: 3rem; }
+  .diary-aside { position: sticky; top: calc(var(--navbar-height, 4rem) + 1.5rem); align-self: start; }
+}
+.diary-entry {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  grid-template-areas: "day film stars" ". badges badges";
+  align-items: center;
+  column-gap: 1rem;
+  padding: 0.6rem 0;
+}
+.diary-entry > :nth-child(1) { grid-area: day; }
+.diary-entry > :nth-child(2) { grid-area: film; }
+.diary-entry > :nth-child(3) { grid-area: stars; }
+.diary-entry > :nth-child(4) { grid-area: badges; }
+.diary-entry-badges:empty { display: none; }
+@media (min-width: 640px) {
+  .diary-entry {
+    grid-template-columns: 2.75rem minmax(0, 1fr) 7.5rem 7rem;
+    grid-template-areas: "day film stars badges";
+  }
+}
+
+.lists-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem 1.5rem;
+}
+@media (min-width: 640px) { .lists-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .lists-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.poster-fan {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  max-width: 17rem;
+}
+.poster-fan-card {
+  display: block;
+  flex: 0 0 31%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.3rem;
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: 0.35rem 0 1rem rgb(0 0 0 / 0.55);
+}
+.poster-fan-card + .poster-fan-card { margin-left: -8%; }
+
+.liked-grid,
+.list-films {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (min-width: 640px) { .liked-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .liked-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.list-films { gap: 1.75rem 1rem; }
+@media (min-width: 640px) { .list-films { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .list-films { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.list-film-position {
+  position: absolute;
+  left: 0.4rem;
+  bottom: 0.3rem;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 0.1rem 0.6rem rgb(0 0 0 / 0.85);
+}

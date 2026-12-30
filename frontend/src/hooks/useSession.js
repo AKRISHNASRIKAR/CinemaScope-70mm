@@ -1,5 +1,5 @@
 // Thin wrapper around supabase.auth to provide a consistent auth API
-// that mirrors the shape of what the codebase previously got from useAuth0.
+// shared by the login page, ProtectedRoute and anything that needs the member.
 //
 // Usage:
 //   const { session, user, isAuthenticated, isLoading, signOut } = useSession();
@@ -53,19 +53,6 @@ export function useSession() {
       options: { redirectTo: `${window.location.origin}/` },
     }) ?? missingSupabase();
 
-  const signInWithEmail = (email, password) =>
-    supabase?.auth.signInWithPassword({ email, password }) ?? missingSupabase();
-
-  const signUpWithEmail = (email, password) =>
-    supabase?.auth.signUp({ email, password }) ?? missingSupabase();
-
-  // captchaToken: from the Turnstile check, when it is switched on.
-  const signInWithMagicLink = (email, captchaToken) =>
-    supabase?.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/`, ...(captchaToken ? { captchaToken } : {}) },
-    }) ?? missingSupabase();
-
   return {
     session,
     user: session?.user ?? null,
@@ -75,8 +62,5 @@ export function useSession() {
     signInWithGoogle,
     signInWithGoogleIdToken,
     signInWithGitHub,
-    signInWithEmail,
-    signUpWithEmail,
-    signInWithMagicLink,
   };
 }

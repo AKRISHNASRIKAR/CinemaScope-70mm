@@ -2,7 +2,9 @@ import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import Footer from "@/components/layout/Footer";
+import DiaryTab from "@/components/profile/DiaryTab";
 import FavouriteFour from "@/components/profile/FavouriteFour";
+import ListsTab from "@/components/profile/ListsTab";
 import ProfileSettings from "@/components/profile/ProfileSettings";
 import WatchlistTab from "@/components/profile/WatchlistTab";
 import SEO from "@/components/seo/SEO";
@@ -11,22 +13,20 @@ import { useFilmsById } from "@/hooks/useFilmsById";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { useMyReviews } from "@/hooks/useMyReviews";
 import { useSession } from "@/hooks/useSession";
-import { useWatchHistory } from "@/hooks/useWatchHistory";
+import { useDiary, useLikes, useLists, useWatchedCounts } from "@/hooks/useShelves";
 import { useWatchlist } from "@/hooks/useWatchlist";
 import { monthDay } from "@/lib/utils/formatDate";
+import { STAR_STEPS, starCount, stars } from "@/lib/utils/stars";
 import { posterUrl } from "@/lib/utils/tmdbImage";
 
-const HISTORY_LIMIT = 100;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const STEPS = ["½", "1", "1½", "2", "2½", "3", "3½", "4", "4½", "5"];
-
-/** Ratings are stored 1–10 in half stars. */
-const stars = (rating) => "★".repeat(Math.floor(rating / 2)) + (rating % 2 ? "½" : "");
-const starCount = (rating) => STEPS[rating - 1];
+const STEPS = STAR_STEPS;
 
 const TABS = [
   { key: "films", label: "Your films" },
+  { key: "diary", label: "Diary" },
+  { key: "lists", label: "Lists and likes" },
   { key: "watchlist", label: "Watchlist" },
   { key: "settings", label: "Profile and settings" },
 ];
@@ -160,8 +160,13 @@ const Profile = () => {
   const [params, setParams] = useSearchParams();
   const tab = TABS.some((item) => item.key === params.get("tab")) ? params.get("tab") : "films";
   const chooseTab = (key) => setParams(key === "films" ? {} : { tab: key }, { replace: true });
-  const { history, isLoading: historyLoading } = useWatchHistory({ enabled: isAuthenticated, limit: HISTORY_LIMIT });
+  const { total: watchedTotal, thisYear: history, isLoading: historyLoading } = useWatchedCounts(user?.id, { enabled: isAuthenticated });
   const { reviews } = useMyReviews(user?.id, { enabled: isAuthenticated });
+  const { diary, isLoading: diaryLoading } = useDiary(user?.id, { enabled: isAuthenticated });
+  const { lists, isLoading: listsLoading } = useLists(user?.id, { enabled: isAuthenticated });
+  const { likes, isLoading: likesLoading } = useLikes(user?.id, { enabled: isAuthenticated });
+  const reviewedIds = useMemo(() => new Set(reviews.filter((review) => review.body?.trim()).map((review) => review.tmdb_id)), [reviews]);
+  const tabCount = { diary: diary.length, lists: lists.length + likes.length, watchlist: watchlist.length };
 
   const year = new Date().getFullYear();
   const ratingOf = useMemo(() => new Map(reviews.map((review) => [review.tmdb_id, review.rating])), [reviews]);
@@ -255,7 +260,7 @@ const Profile = () => {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: "1.5rem 1rem", marginTop: "clamp(1.75rem, 3vw, 2.5rem)" }}>
-          <Fact value={historyLoading ? "–" : watchedThisYear} label={`films watched in ${year}`} />
+          <Fact value={historyLoading || watchedTotal == null ? "–" : watchedTotal.toLocaleString()} label={watchedTotal ? `films watched, ${watchedThisYear} in ${year}` : "films watched"} />
           <Fact value={average ? `${average.toFixed(1)} ★` : "–"} label="your average rating" isRating={Boolean(average)} />
           <Fact value={written} label={written === 1 ? "review written" : "reviews written"} />
           <Fact value={watchlistLoading ? "–" : watchlist.length} label="on your watchlist" />
@@ -273,7 +278,7 @@ const Profile = () => {
               style={{ padding: "0.7rem 0", fontSize: "0.92rem", marginBottom: "-1px" }}
             >
               {item.label}
-              {item.key === "watchlist" && watchlist.length > 0 && <span className="text-white/45"> {watchlist.length}</span>}
+              {tabCount[item.key] > 0 && <span className="text-white/45"> {tabCount[item.key]}</span>}
             </button>
           ))}
         </nav>
@@ -285,20 +290,32 @@ const Profile = () => {
         </section>
       )}
 
+      {tab === "diary" && (
+        <section aria-label="Diary" className="page-container" style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+          <DiaryTab diary={diary} isLoading={diaryLoading} reviewedIds={reviewedIds} total={watchedTotal} />
+        </section>
+      )}
+
+      {tab === "lists" && (
+        <section aria-label="Lists and likes" className="page-container" style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
+          <ListsTab lists={lists} likes={likes} isLoading={listsLoading || likesLoading} />
+        </section>
+      )}
+
       {tab === "settings" && (
         <section aria-label="Profile and settings" className="page-container" style={{ paddingBottom: "clamp(3rem, 6vw, 5rem)" }}>
           <ProfileSettings />
         </section>
       )}
 
-      {tab === "films" && !historyLoading && history.length === 0 && (
+      {tab === "films" && !historyLoading && watchedTotal === 0 && (
         <section aria-labelledby="bring-films" className="band w-full bg-section-dark text-white border-t border-white/10" style={{ padding: "clamp(2.5rem, 6vw, 5rem) 0" }}>
           <div style={{ padding: "0 var(--band-gutter)" }}>
             <h2 id="bring-films" className="font-wordmark font-black uppercase" style={{ fontSize: "clamp(2rem, 4.4vw, 3.5rem)", lineHeight: 0.95, letterSpacing: "-0.04em", maxWidth: "14ch" }}>
               Already on Letterboxd?
             </h2>
             <p className="font-body text-white/75" style={{ fontSize: "1rem", lineHeight: 1.6, marginTop: "1rem", maxWidth: "36rem" }}>
-              Bring your diary, ratings, reviews, watchlist and favourite four. Choose the .zip Letterboxd emails you; nothing is saved until you check it.
+              Bring your diary, ratings, reviews, lists, liked films, watchlist and favourite four. Choose the .zip Letterboxd emails you; nothing is saved until you check it.
             </p>
             <div className="flex flex-wrap items-center" style={{ gap: "0.75rem", marginTop: "1.5rem" }}>
               <Link to="/import" className="rounded-full bg-white font-body font-semibold text-ink hover:bg-white/85 focus-ring" style={{ padding: "0.75rem 1.6rem", fontSize: "0.92rem" }}>

@@ -7,7 +7,7 @@ import SEO from "@/components/seo/SEO";
 import { useMyProfile } from "@/hooks/useMyProfile";
 import { useSession } from "@/hooks/useSession";
 import { fetcher } from "@/lib/api/fetcher";
-import { detectExport, exportExtras, mergeExports, parseCsv, pickExportFiles, profileBio } from "@/lib/import/exports";
+import { detectExport, diaryLog, mergeExports, parseCsv, pickExportFiles, profileBio, readLetterboxdExtras } from "@/lib/import/exports";
 import { MAX_BATCH, cleanEntry, findFilm } from "@/lib/import/match";
 import { isZip, readZipCsvs } from "@/lib/import/zip";
 import { supabase } from "@/lib/supabase";
@@ -76,6 +76,59 @@ async function eachLimited(items, limit, task, onProgress) {
     }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+/* Keeps the first row for each key: one upsert can't touch a row twice. */
+const uniqueBy = (rows, keyOf) => {
+  const seen = new Set();
+  return rows.filter((row) => !seen.has(keyOf(row)) && seen.add(keyOf(row)));
+};
+
+/* Imported lists: the list rows (one upsert, matched again by their
+   Letterboxd URL), then their films, replaced wholesale so a second import
+   matches Letterboxd's order. Returns how many lists were saved. */
+async function saveLists(userId, lists, filmOf) {
+  const withFilms = lists
+    .map((list) => ({
+      list,
+      films: uniqueBy(list.films.flatMap((item) => (filmOf.get(item.key) ? [{ ...item, film: filmOf.get(item.key) }] : [])), (item) => item.film.id),
+    }))
+    .filter(({ films }) => films.length);
+  if (!withFilms.length) return 0;
+  const sourceOf = (list) => (list.url ?? `letterboxd:${list.name}`).slice(0, 200);
+  const { data: saved, error } = await supabase
+    .from("lists")
+    .upsert(
+      withFilms.map(({ list }) => ({
+        user_id: userId,
+        name: list.name,
+        description: list.description,
+        source_url: sourceOf(list),
+        ...(list.createdAt ? { created_at: `${list.createdAt}T12:00:00Z` } : {}),
+      })),
+      { onConflict: "user_id,source_url", defaultToNull: false }
+    )
+    .select("id, source_url");
+  if (error) throw error;
+  const idOf = new Map(saved.map((row) => [row.source_url, row.id]));
+  const { error: clearError } = await supabase.from("list_films").delete().in("list_id", saved.map((row) => row.id));
+  if (clearError) throw clearError;
+  const rows = withFilms.flatMap(({ list, films }) =>
+    films.map(({ film, position, note }) => ({
+      list_id: idOf.get(sourceOf(list)),
+      user_id: userId,
+      tmdb_id: film.id,
+      position,
+      title: (film.title ?? "Untitled").slice(0, 500),
+      poster_path: film.poster_path ?? null,
+      note,
+    }))
+  );
+  for (let start = 0; start < rows.length; start += WRITE_BATCH) {
+    const { error: insertError } = await supabase.from("list_films").insert(rows.slice(start, start + WRITE_BATCH));
+    if (insertError) throw insertError;
+  }
+  return withFilms.length;
 }
 
 /* Rows are grouped by the columns they carry, so a column one row leaves out
@@ -201,10 +254,13 @@ const ImportPage = () => {
   const [phase, setPhase] = useState("choose"); // choose → matching → review → saving → done
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [matches, setMatches] = useState([]);
-  const [choices, setChoices] = useState({ watched: true, ratings: true, reviews: true, watchlist: true, favourites: true, bio: true, keepMine: true });
+  const [choices, setChoices] = useState({ watched: true, ratings: true, reviews: true, watchlist: true, diary: true, likes: true, lists: true, favourites: true, bio: true, keepMine: true });
+  /* Each film's TMDB match, by the key the export knows it by. */
+  const [filmOf, setFilmOf] = useState(() => new Map());
   const [result, setResult] = useState(null);
 
-  const entries = useMemo(() => mergeExports(files), [files]);
+  const entries = useMemo(() => mergeExports(files, extras), [files, extras]);
+  const diary = useMemo(() => diaryLog(files), [files]);
   const matched = matches.filter((item) => item.film);
   const unmatched = matches.filter((item) => !item.film);
   const counts = {
@@ -213,6 +269,9 @@ const ImportPage = () => {
     reviews: matched.filter((item) => item.entry.review).length,
     watchlist: matched.filter((item) => item.entry.watchlist).length,
     favourites: matched.filter((item) => item.entry.favourite).length,
+    diary: diary.filter((item) => filmOf.has(item.key)).length,
+    likes: new Set((extras?.likes ?? []).flatMap((item) => (filmOf.has(item.key) ? [filmOf.get(item.key).id] : []))).size,
+    lists: (extras?.lists ?? []).filter((list) => list.films.some((item) => filmOf.has(item.key))).length,
   };
   const bio = profileBio(files);
   /* A bio is only brought over when yours is empty. */
@@ -240,8 +299,8 @@ const ImportPage = () => {
         const chosen = pickExportFiles(inside);
         if (!chosen.length) skipped.push(file.name);
         texts.push(...chosen);
-        const found = exportExtras(inside);
-        if (found.lists || found.likedFilms) setExtras(found);
+        const found = readLetterboxdExtras(inside);
+        if (found.lists.length || found.likes.length) setExtras(found);
       } catch {
         skipped.push(file.name);
       }
@@ -321,6 +380,7 @@ const ImportPage = () => {
         seen.entry = { ...a, favourite: a.favourite ?? b.favourite, watched: a.watched || b.watched, rating: a.rating ?? b.rating, review: a.review ?? b.review, watchlist: (a.watchlist || b.watchlist) && !(a.watched || b.watched), watchedAt: [a.watchedAt, b.watchedAt].filter(Boolean).sort().at(-1) ?? null };
       }
     }
+    setFilmOf(new Map(found.filter((item) => item?.film).map((item) => [item.entry.key, item.film])));
     setMatches([...byFilm.values(), ...found.filter((item) => !item.film)]);
     setPhase("review");
   };
@@ -361,6 +421,32 @@ const ImportPage = () => {
         { onConflict: "user_id,tmdb_id", ignoreDuplicates: true }
       );
 
+      // Diary: every dated viewing, rewatches included. Importing again
+      // updates the same entries (matched by their Letterboxd URI).
+      const diaryRows = choices.diary
+        ? uniqueBy(
+            diary.flatMap((item) => {
+              const film = filmOf.get(item.key);
+              return film && item.sourceKey ? [{ ...base(film), watched_on: item.watchedOn, rating: item.rating, rewatch: item.rewatch, tags: item.tags, source_key: item.sourceKey }] : [];
+            }),
+            (row) => row.source_key
+          )
+        : [];
+      await upsertInBatches("diary_entries", diaryRows, { onConflict: "user_id,source_key" });
+
+      const likeRows = choices.likes
+        ? uniqueBy(
+            (extras?.likes ?? []).flatMap((item) => {
+              const film = filmOf.get(item.key);
+              return film ? [{ ...base(film), ...(item.likedAt ? { liked_at: `${item.likedAt}T12:00:00Z` } : {}) }] : [];
+            }),
+            (row) => row.tmdb_id
+          )
+        : [];
+      await upsertInBatches("film_likes", likeRows, { onConflict: "user_id,tmdb_id", ignoreDuplicates: true });
+
+      const listCount = choices.lists ? await saveLists(userId, extras?.lists ?? [], filmOf) : 0;
+
       // Favourite four and bio, only into empty places.
       const profileChanges = {};
       if (choices.favourites && canTakeFavourites) {
@@ -375,7 +461,7 @@ const ImportPage = () => {
 
       // Everything that shows your films reloads.
       await mutate(() => true, undefined, { revalidate: true });
-      setResult({ watched: watched.length, ratings: reviewRows.size, watchlist: wanted.length, favourites: profileChanges.favorite_film_ids?.length ?? 0 });
+      setResult({ watched: watched.length, ratings: reviewRows.size, watchlist: wanted.length, diary: diaryRows.length, likes: likeRows.length, lists: listCount, favourites: profileChanges.favorite_film_ids?.length ?? 0 });
       setPhase("done");
     } catch (error) {
       setProblem(error.message || "The import stopped part way. Run it again: films already saved are skipped.");
@@ -387,6 +473,7 @@ const ImportPage = () => {
     setFiles([]);
     setExtras(null);
     setMatches([]);
+    setFilmOf(new Map());
     setResult(null);
     setPhase("choose");
   };
@@ -397,14 +484,15 @@ const ImportPage = () => {
       <div className="page-container" style={{ paddingTop: "calc(var(--navbar-height, 4rem) + clamp(2rem, 4vw, 3.5rem))", paddingBottom: "clamp(3rem, 6vw, 5rem)", maxWidth: "72rem" }}>
         <h1 className="font-wordmark font-black uppercase" style={heading}>Bring your films</h1>
         <p className="font-body text-white/75" style={{ fontSize: "1rem", lineHeight: 1.6, marginTop: "1rem", maxWidth: "40rem" }}>
-          Move what you&rsquo;ve watched, your ratings, reviews, watchlist and favourite four from Letterboxd or IMDb. Nothing is saved until
+          Move what you&rsquo;ve watched, your diary, ratings, reviews, lists, liked films, watchlist and favourite four from Letterboxd, or
+          your ratings and watchlist from IMDb. Nothing is saved until
           you check the matches and choose Import.
         </p>
 
         <div className="import-sources">
           <SourceSteps
             name="Letterboxd"
-            brings="Diary, ratings, reviews, watchlist and favourite four"
+            brings="Diary, ratings, reviews, lists, likes, watchlist and favourite four"
             disabled={phase !== "choose"}
             onFiles={readFiles}
             accept=".zip,application/zip,.csv,text/csv"
@@ -456,11 +544,11 @@ const ImportPage = () => {
             </ul>
           )}
 
-          {extras && (
+          {extras && phase === "choose" && (
             <p className="font-body text-white/55" style={{ fontSize: "0.85rem", lineHeight: 1.55, marginTop: "0.9rem" }}>
-              Your export also has {extras.lists > 0 && `${extras.lists} ${extras.lists === 1 ? "list" : "lists"}`}
-              {extras.lists > 0 && extras.likedFilms > 0 && " and "}
-              {extras.likedFilms > 0 && `${extras.likedFilms} liked films`}. CinemaScope can&rsquo;t hold those yet; keep the zip and you can bring them over when it can.
+              Also in your export: {extras.lists.length > 0 && `${extras.lists.length} ${extras.lists.length === 1 ? "list" : "lists"}`}
+              {extras.lists.length > 0 && extras.likes.length > 0 && " and "}
+              {extras.likes.length > 0 && `${extras.likes.length} liked ${extras.likes.length === 1 ? "film" : "films"}`}. They come along too.
             </p>
           )}
 
@@ -493,6 +581,9 @@ const ImportPage = () => {
               <Option label="Ratings" count={counts.ratings} checked={choices.ratings} onChange={(value) => setChoices((c) => ({ ...c, ratings: value }))} />
               <Option label="Reviews" count={counts.reviews} checked={choices.reviews} onChange={(value) => setChoices((c) => ({ ...c, reviews: value }))} />
               <Option label="Add to watchlist" count={counts.watchlist} checked={choices.watchlist} onChange={(value) => setChoices((c) => ({ ...c, watchlist: value }))} />
+              {diary.length > 0 && <Option label="Diary entries, rewatches included" count={counts.diary} checked={choices.diary} onChange={(value) => setChoices((c) => ({ ...c, diary: value }))} />}
+              {extras?.likes.length > 0 && <Option label="Liked films" count={counts.likes} checked={choices.likes} onChange={(value) => setChoices((c) => ({ ...c, likes: value }))} />}
+              {extras?.lists.length > 0 && <Option label="Lists" count={counts.lists} checked={choices.lists} onChange={(value) => setChoices((c) => ({ ...c, lists: value }))} />}
               {counts.favourites > 0 && (
                 <Option
                   label={canTakeFavourites ? "Favourite four" : "Favourite four (you’ve already picked yours)"}
@@ -550,8 +641,16 @@ const ImportPage = () => {
         {phase === "done" && result && (
           <Step number={4} title="Done">
             <p className="font-body text-white/85" style={{ fontSize: "1rem", lineHeight: 1.6 }} role="status">
-              Imported {result.watched} watched {result.watched === 1 ? "film" : "films"}, {result.ratings} {result.ratings === 1 ? "rating" : "ratings"} and{" "}
-              {result.watchlist} watchlist {result.watchlist === 1 ? "film" : "films"}
+              Imported {[
+                `${result.watched} watched ${result.watched === 1 ? "film" : "films"}`,
+                result.diary > 0 && `${result.diary} diary ${result.diary === 1 ? "entry" : "entries"}`,
+                `${result.ratings} ${result.ratings === 1 ? "rating" : "ratings"}`,
+                result.lists > 0 && `${result.lists} ${result.lists === 1 ? "list" : "lists"}`,
+                result.likes > 0 && `${result.likes} liked ${result.likes === 1 ? "film" : "films"}`,
+                `${result.watchlist} watchlist ${result.watchlist === 1 ? "film" : "films"}`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
               {result.favourites > 0 && `, and set your favourite ${result.favourites === 4 ? "four" : "films"}`}. Films you already had were left as they were.
             </p>
             <div className="flex flex-wrap" style={{ gap: "0.75rem", marginTop: "1.25rem" }}>

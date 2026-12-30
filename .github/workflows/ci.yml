@@ -45,6 +45,9 @@ jobs:
       - name: Test the hero-art job
         run: node --test workers/hero-art/test.mjs
 
+      - name: Test the Supabase keep-alive job
+        run: node --test workers/keepalive/test.mjs
+
       # Home, search, film page, sign-in, offline and slow-connection pages,
       # against the build above with TMDB and Supabase mocked (frontend/e2e).
       - name: Install the test browser

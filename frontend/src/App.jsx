@@ -31,6 +31,7 @@ const TrendingPage = lazy(() => import("@/pages/TrendingPage"));
 const PeoplePage = lazy(() => import("@/pages/PeoplePage"));
 const StreamingServicePage = lazy(() => import("@/pages/StreamingServicePage"));
 const PublicProfile = lazy(() => import("@/pages/PublicProfile"));
+const ListPage = lazy(() => import("@/pages/ListPage"));
 const ImportPage  = lazy(() => import("@/pages/ImportPage"));
 const NotFound    = lazy(() => import("@/pages/NotFound"));
 
@@ -102,6 +103,7 @@ const AppRoutes = () => {
           <Route path="/people"         element={<PeoplePage />} />
           <Route path="/streaming/:providerId" element={<StreamingServicePage />} />
           <Route path="/u/:username"    element={<PublicProfile />} />
+          <Route path="/lists/:id"      element={<ListPage />} />
 
           {/* Protected routes — account-specific data only */}
           <Route path="/profile"        element={<ProtectedRoute><Profile /></ProtectedRoute>} />

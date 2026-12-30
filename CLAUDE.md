@@ -6,7 +6,7 @@
 
 **CinemaScope** is a cinematic film discovery web app. Users browse popular films, explore genre sections with live TMDB data, view detailed film pages, and search for movies and actors.
 
-**Stage:** Active development — landing page and all internal pages redesigned with a cinematic dark aesthetic. No authentication backend wired (Auth0 is present but non-functional without valid credentials). No persistent storage.
+**Stage:** Live at https://cscope.akrishnasrikar.dev. Members sign in with Google or GitHub through Supabase Auth; watch history, ratings, reviews, watchlist, profiles and Letterboxd/IMDb imports are stored in Supabase Postgres under row-level security.
 
 ---
 
@@ -18,7 +18,7 @@
 | Styling | Tailwind CSS v4 — `@theme` block in `tokens.css` generates all utility classes |
 | Fonts | Google Fonts: Epilogue (wordmark), Playfair Display (display), Inter (body), DM Mono (metadata) |
 | Data source | TMDB API — all calls via `fetch` or `axios` |
-| Auth | Auth0 SDK installed — **not functional without valid Auth0 credentials** |
+| Auth | Supabase Auth: Google (Google's own button, `signInWithIdToken`) and GitHub (OAuth redirect). No email sign-in |
 | State | React `useState` / `useEffect` — no global state library |
 | Build | Vite 6 with `@tailwindcss/vite` plugin |
 | Path alias | `@/` → `src/` (vite.config.js + jsconfig.json) |
@@ -152,7 +152,7 @@ src/
 | Page | Route | Status |
 |------|-------|--------|
 | Home | `/` | ✅ Complete — includes Recently Viewed row |
-| Login | `/login` | ✅ Complete (visual only without Auth0 credentials) |
+| Login | `/login` | ✅ Complete — Google and GitHub |
 | Profile | `/profile` | ✅ Complete |
 | Film Detail | `/film/:id` | ✅ Complete — includes Watch Providers section |
 | Person | `/person/:person_id` | ✅ Complete |
@@ -186,13 +186,9 @@ src/
 
 ## Known Issues / TODOs
 
-- Auth0 is non-functional without valid credentials — all routes are `ProtectedRoute` wrapped, so the app redirects to login on every page without a real Auth0 tenant configured
+- Only `/profile` and `/import` are `ProtectedRoute` wrapped; every other page works signed out
 - Chunk size advisory from Vite build (>500kB) — resolved by route-level code splitting; main vendor chunk is now 311kB
-- Profile stats (Films Watched, Reviews, Favourites) are commented out — pending backend/watch history feature
-- Trailer modal UI (`PlayButton.jsx`) exists but is not wired — TMDB `/movie/{id}/videos` endpoint not yet consumed
-- No test coverage — see `docs/improvements.md` for the testing strategy
-- CI/CD pipeline not yet set up — immediate next infrastructure task
-- Watch Providers shows US region by default; no region selector yet
+- Supabase's free plan pauses a project after about a week with no activity: sign-in and every saved film stop working until it is restored in the Supabase dashboard. `workers/keepalive` (a cron Worker, 04:17 and 16:17 UTC) queries it twice a day to prevent that; a failed run shows in its logs (`cd workers/keepalive && npx wrangler tail`). Deploy: `cd workers/keepalive && npx wrangler deploy` (not part of the Pages build). Tests: `node --test workers/keepalive/test.mjs`
 
 ## Docs
 
@@ -280,7 +276,8 @@ Films whose best art isn't strong are left out of the home hero.
 - **Link previews**: `functions/film/[id].js`, `functions/person/[person_id].js` and `functions/u/[username].js` rewrite index.html's meta tags (`shared/linkPreview.mjs`). Test with `npx wrangler pages dev frontend/dist --compatibility-date 2026-05-03 --binding TMDB_PREVIEW_ORIGIN=https://cscope.akrishnasrikar.dev`.
 - **Region**: one store in `lib/utils/region.js` (`getRegion`, `setRegion`, `useRegion`). Endpoints read it; `App` remounts routes when it changes; `RegionSync` keeps it on the signed-in member's profile.
 - **Profiles**: private by default (`profiles.is_public`); `/u/:username` is public only when switched on. RLS does the gatekeeping (migration 0011). `favorite_film_ids` holds up to four TMDB ids.
-- **Import**: `/import` takes the Letterboxd .zip as it comes (`lib/import/zip.js`, unzipped in the browser) or Letterboxd/IMDb CSVs (`lib/import/exports.js`), matches on TMDB, and upserts straight into `watch_history`, `reviews` and `watchlist` under RLS, plus the favourite four and bio when the member's are empty. Diary watch dates win; otherwise the first day a film was logged. Matching goes through `functions/api/import/match.js` (signed-in only, 15 films a request, its own budget of 1,500 TMDB calls a minute per member, same cache as the proxy); without it (vite dev before a deploy) the page looks films up through `/api/tmdb` and backs off on 429. Lists and liked films are counted but not imported (no tables yet). An empty profile shows an "Already on Letterboxd?" prompt. Tests: `tests/importExports.test.mjs`, `tests/importLetterboxd.test.mjs`.
+- **Import**: `/import` takes the Letterboxd .zip as it comes (`lib/import/zip.js`, unzipped in the browser) or Letterboxd/IMDb CSVs (`lib/import/exports.js`), matches on TMDB, and upserts straight into Supabase under RLS: `watch_history`, `reviews`, `watchlist`, and from Letterboxd also `diary_entries` (every dated viewing, rewatches and tags included), `film_likes`, `lists` and `list_films` (migration 0013), plus the favourite four and bio when the member's are empty. Importing again updates rather than copies: diary entries are matched by their Letterboxd URI (`source_key`), lists by their URL (`source_url`), and a re-imported list's films are replaced in Letterboxd's order. Diary watch dates win for `watch_history`; otherwise the first day a film was logged. Films only on a list or liked are matched too, without being marked watched. Matching goes through `functions/api/import/match.js` (signed-in only, 5 films a request to stay under the free plan's 50 subrequests, its own budget of 600 films a minute per member, same cache as the proxy); without it (vite dev before a deploy) the page looks films up through `/api/tmdb` and backs off on 429. An empty profile shows an "Already on Letterboxd?" prompt. Tests: `tests/importExports.test.mjs`, `tests/importLetterboxd.test.mjs`, `backend/supabase/tests/rls_diary_lists.test.sql`.
+- **Profile tabs**: Your films, Diary (`components/profile/DiaryTab.jsx`: by month, year chips, "Your years" chart, rewatches), Lists and likes (`ListsTab.jsx`), Watchlist, Profile and settings. Data hooks in `hooks/useShelves.js` (reads past PostgREST's 1,000-row cap). Each list has a page at `/lists/:id` (`pages/ListPage.jsx`), visible to others only when the list and the profile are both public. The films-watched figure is the full count, not the first 100 rows.
 - **PWA**: `public/manifest.webmanifest`, `public/sw.js` (registered in production only), `public/offline.html`. Bump `VERSION` in sw.js to clear caches.
 - **Tests**: `node --test tests/` (proxy rules, header sync, CSV import). CI runs them with lint and build (`.github/workflows/ci.yml`).
 
@@ -313,7 +310,6 @@ Films whose best art isn't strong are left out of the home hero.
 - **Link previews** cache their details (not the HTML, which names this deploy's scripts) for 10 minutes: `cachedMeta` in `shared/linkPreview.mjs`.
 - **Service worker v3**: navigations time out after 6 s to the offline page, which says "Still loading" when the browser is online and reloads itself when the page arrives (`public/offline.js`; the CSP allows no inline script).
 - **Errors**: `lib/errorReporter.js` sends uncaught browser errors and render errors (not failed requests) to `/api/client-error`; `_middleware.js` in each functions folder logs exceptions. Both write one JSON line to the Pages logs: `npx wrangler pages deployment tail --project-name cinemascope`.
-- **Turnstile**: if the check can't load, the login form says so and points to Google/GitHub.
 - **Tests**: `node --test tests/*.test.mjs` (proxy end to end with fakes, error-report cleaning, …); `cd frontend && npm run build && npm run test:e2e` (Playwright, network mocked in `e2e/mocks.js`); `npx supabase test db --workdir backend` (pgTAP RLS tests in `backend/supabase/tests`, needs Docker). CI runs all three.
 - **Crawlers** (`shared/bots.mjs`): in December 2026 an AI crawler (Reflectionbot) rendered the site and made ~34,000 function requests a day, almost all TMDB lookups, from ~15 AWS addresses (so the per-IP budget never tripped). Bots by User-Agent are now refused by the TMDB proxy and get previews with no lookups; search engines and link-preview fetchers are allowed. `robots.txt` disallows `/api/` and names the AI crawlers. Check traffic with `npx wrangler pages deployment tail <deployment-id> --project-name cinemascope --format json`.
 - **Previews call the proxy in-process** (`handleTmdb` in `shared/tmdbProxy.mjs`, which is the whole proxy; `functions/api/tmdb/[[path]].js` only wraps it), so a preview is one function request, not two.

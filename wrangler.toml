@@ -14,12 +14,6 @@ VITE_GITHUB_URL = "https://github.com/AKRISHNASRIKAR"
 # client's ID, which is public. Without it the login page falls back to the
 # redirect through Supabase.
 VITE_GOOGLE_CLIENT_ID = "87462212941-2u5gbnc0liq3hj11vdf2d0ci3cu74e0v.apps.googleusercontent.com"
-# Turnstile bot check on the magic-link form: the public site key of the
-# "CinemaScope sign-in" widget (Cloudflare → Turnstile, hostname
-# cscope.akrishnasrikar.dev and cscope.pages.dev). The secret key goes in Supabase only: Authentication →
-# Bot and Abuse Protection → CAPTCHA (Turnstile). Until that is on, Supabase
-# ignores the token, so deploying this first is safe.
-VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGw9NpGmU9kOwbtf"
 
 # Hero stills chosen by workers/hero-art, read by functions/api/hero-art.js.
 [[kv_namespaces]]

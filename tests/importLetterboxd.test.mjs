@@ -5,7 +5,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 
-import { detectExport, exportExtras, mergeExports, parseCsv, pickExportFiles, profileBio } from "../frontend/src/lib/import/exports.js";
+import { detectExport, diaryLog, exportExtras, mergeExports, parseCsv, pickExportFiles, profileBio, readLetterboxdExtras } from "../frontend/src/lib/import/exports.js";
 import { MAX_BATCH, cleanEntry, matchBatch } from "../frontend/src/lib/import/match.js";
 import { isZip, readZipCsvs } from "../frontend/src/lib/import/zip.js";
 import { onRequestPost } from "../functions/api/import/match.js";
@@ -52,7 +52,8 @@ Date,Name,Tags,URL,Description
 
 Position,Name,Year,URL,Description
 1,Aavesham,2024,https://boxd.it/a1,
-2,Lucky Baskhar,2024,https://boxd.it/a2,
+2,Lucky Baskhar,2024,https://boxd.it/a2,"Dulquer, at his best"
+3,Aavesham,2024,https://boxd.it/a1,
 `;
 
 const EXPORT = [
@@ -62,6 +63,7 @@ const EXPORT = [
   { name: "diary.csv", text: "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-03-03,Pokiri,2006,https://boxd.it/d9,4,Yes,,2024-03-02\n" },
   { name: "lists/best-of-2024.csv", text: LIST },
   { name: "likes/films.csv", text: "Date,Name,Year,Letterboxd URI\n2024-01-01,Athadu,2005,https://boxd.it/f1\n" },
+  { name: "deleted/lists/old.csv", text: LIST },
   { name: "deleted/diary.csv", text: "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2022-01-01,Gone,2001,https://boxd.it/x,,,,2022-01-01\n" },
 ];
 
@@ -101,6 +103,35 @@ test("one entry per film, favourites in order, diary dates win", async () => {
   assert.equal(byTitle.Athadu.watchedAt, "2023-02-01", "first logged, not the later rating");
   assert.equal(byTitle.Athadu.rating, 9);
   assert.equal("fromDiary" in byTitle.Pokiri, false);
+});
+
+test("reads lists and liked films, leaving out deleted/", async () => {
+  const { inside } = await readExport();
+  const { lists, likes } = readLetterboxdExtras(inside);
+  assert.equal(lists.length, 1);
+  assert.deepEqual(
+    { ...lists[0], films: lists[0].films.map(({ title, position, note }) => `${position}. ${title}${note ? ` (${note})` : ""}`) },
+    { name: "Best of 2024", description: null, url: "https://boxd.it/l1", createdAt: "2024-01-01", films: ["1. Aavesham", "2. Lucky Baskhar (Dulquer, at his best)"] },
+    "a film listed twice is kept once, at its first place"
+  );
+  assert.deepEqual(likes, [{ key: "athadu|2005", title: "Athadu", year: 2005, likedAt: "2024-01-01" }]);
+});
+
+test("keeps every diary entry, rewatches and tags included", async () => {
+  const { files } = await readExport();
+  assert.deepEqual(diaryLog(files), [{ key: "pokiri|2006", sourceKey: "https://boxd.it/d9", watchedOn: "2024-03-02", rating: 8, rewatch: true, tags: [] }]);
+  const tagged = diaryLog([{ source: "letterboxd", kind: "diary", rows: [{ Name: "Jersey", Year: "2019", "Letterboxd URI": "https://boxd.it/j", Rating: "", Rewatch: "", Tags: "theatre, with friends", "Watched Date": "2019-04-19" }, { Name: "Undated", Year: "2001", "Watched Date": "" }] }]);
+  assert.deepEqual(tagged, [{ key: "jersey|2019", sourceKey: "https://boxd.it/j", watchedOn: "2019-04-19", rating: null, rewatch: false, tags: ["theatre", "with friends"] }], "an entry with no date is left out");
+});
+
+test("films only on a list or liked are matched too, without being marked watched", async () => {
+  const { inside, files } = await readExport();
+  const entries = mergeExports(files, readLetterboxdExtras(inside));
+  const aavesham = entries.find((entry) => entry.title === "Aavesham");
+  assert.equal(entries.length, 4, "Athadu and Pokiri, plus the two listed films");
+  assert.equal(aavesham.watched, false);
+  assert.equal(aavesham.watchlist, false);
+  assert.equal(entries.find((entry) => entry.title === "Athadu").watched, true, "liking a watched film changes nothing");
 });
 
 // ── Matching ────────────────────────────────────────────────────────────────

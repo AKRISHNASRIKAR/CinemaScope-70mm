@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "cinemascope-keepalive",
+  "account_id": "95b31b46663fa84d2e04b59f0b9e3fda",
+  "main": "src/index.js",
+  "compatibility_date": "2026-05-01",
+
+  // Cron only: nothing to call from the internet.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Supabase's free plan pauses a project after about a week with no
+  // requests. Twice a day is plenty, and a failed run has another chance
+  // twelve hours later.
+  "triggers": { "crons": ["17 4,16 * * *"] },
+
+  // Both public: the same values the site ships in wrangler.toml.
+  "vars": {
+    "SUPABASE_URL": "https://jdcwheqgijtzfbxxvnjx.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkY3doZXFnaWp0emZieHh2bmp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4MjY5MzMsImV4cCI6MjA5NjQwMjkzM30.LLlSnQI5yTS41KZOC-BIyUbtnuOyfOw1ri7-XcxbDQg"
+  },
+  "observability": { "enabled": true }
+}

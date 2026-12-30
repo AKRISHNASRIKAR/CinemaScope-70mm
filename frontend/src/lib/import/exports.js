@@ -9,9 +9,12 @@
 //   watchlist.csv  Date, Name, Year, Letterboxd URI  (same columns as watched)
 //   profile.csv    … Bio, Favorite Films ("https://boxd.it/…, …", the films' URIs
 //                  as they appear in watched.csv and ratings.csv)
+//   lists/*.csv    a header block (Date, Name, Tags, URL, Description), a blank
+//                  line, then Position, Name, Year, URL, Description (your note)
+//   likes/films.csv Date, Name, Year, Letterboxd URI
 // The .zip itself can be dropped too (zip.js reads it; pickExportFiles below
-// chooses the files). Lists, likes and the deleted/ and orphaned/ folders
-// aren't imported yet; exportExtras counts them so the page can say so.
+// chooses the files, readLetterboxdExtras reads lists and likes). The deleted/
+// and orphaned/ folders are left out.
 // IMDb (Your ratings / Your watchlist → ⋯ → Export):
 //   ratings        Const, Your Rating (1–10), Date Rated, Title, …, Title Type, …, Year
 //   watchlist      Position, Const, Created, …, Title, …, Title Type, …, Year
@@ -78,6 +81,9 @@ export function detectExport(rows, fileName = "") {
   return null;
 }
 
+/** How a Letterboxd film is known before it is matched: its title and year. */
+export const filmKey = (title, year) => `${title.toLowerCase()}|${year ?? ""}`;
+
 const NOT_FILMS = /series|episode|mini|podcast|game/i;
 
 const isoDate = (value) => (/^\d{4}-\d{2}-\d{2}/.test(value ?? "") ? value.slice(0, 10) : null);
@@ -107,8 +113,12 @@ const favouriteUris = (row) =>
  * Letterboxd films are keyed by title and year: diary and review rows carry
  * their own entry's URI, not the film's, so keying by URI would look the same
  * film up on TMDB several times.
+ *
+ * `extras` (from readLetterboxdExtras) adds the films that are only on a list
+ * or liked, so they are matched too; those entries are neither watched nor
+ * on the watchlist.
  */
-export function mergeExports(files) {
+export function mergeExports(files, extras = null) {
   const entries = new Map();
   const keyOfUri = new Map();
   const profile = files.find((file) => file.kind === "profile")?.rows?.[0];
@@ -121,7 +131,7 @@ export function mergeExports(files) {
       if (!title) continue;
       const year = Number.parseInt(row.Year, 10) || null;
       const imdbId = source === "imdb" && /^tt\d+$/.test(row.Const) ? row.Const : null;
-      const key = imdbId ?? `${title.toLowerCase()}|${year ?? ""}`;
+      const key = imdbId ?? filmKey(title, year);
       if (row["Letterboxd URI"]) keyOfUri.set(row["Letterboxd URI"], key);
       const entry = entries.get(key) ?? { key, title, year, imdbId, watched: false, watchedAt: null, rating: null, review: null, watchlist: false, favourite: null };
 
@@ -154,6 +164,11 @@ export function mergeExports(files) {
     if (entry) entry.favourite = index + 1;
   });
 
+  const extraFilms = [...(extras?.lists ?? []).flatMap((list) => list.films), ...(extras?.likes ?? [])];
+  for (const { key, title, year } of extraFilms) {
+    if (!entries.has(key)) entries.set(key, { key, title, year, imdbId: null, watched: false, watchedAt: null, rating: null, review: null, watchlist: false, favourite: null });
+  }
+
   // Already seen: no need to keep it on the watchlist.
   for (const entry of entries.values()) if (entry.watched) entry.watchlist = false;
   for (const entry of entries.values()) delete entry.fromDiary;
@@ -171,16 +186,68 @@ export const pickExportFiles = (zipFiles) =>
     return READ.has(parts.at(-1).toLowerCase()) && parts.length <= 2 && !["deleted", "orphaned", "likes", "lists"].includes(parts.at(-2));
   });
 
-/** What a Letterboxd zip holds that isn't imported yet: lists and liked films. */
+const SKIPPED_FOLDERS = /(^|\/)(deleted|orphaned)\//i;
+
+/* A list file's two parts: the list itself, then its films. */
+function readList(text) {
+  const at = text.search(/^Position,/m);
+  const head = text.slice(0, at < 0 ? text.length : at);
+  const about = parseCsv(head.slice(Math.max(0, head.search(/^Date,/m))))[0] ?? {};
+  const seen = new Set();
+  const films = (at < 0 ? [] : parseCsv(text.slice(at)))
+    .map((row, index) => ({ title: row.Name, year: Number.parseInt(row.Year, 10) || null, position: Number.parseInt(row.Position, 10) || index + 1, note: row.Description?.slice(0, 1000) || null }))
+    .filter((film) => film.title)
+    .map((film) => ({ ...film, key: filmKey(film.title, film.year) }))
+    .filter((film) => !seen.has(film.key) && seen.add(film.key));
+  return { name: about.Name?.slice(0, 200) || null, description: about.Description?.slice(0, 2000) || null, url: about.URL || null, createdAt: isoDate(about.Date), films };
+}
+
+/**
+ * Lists and liked films from a Letterboxd zip's files ({ name, text }):
+ *   lists  [{ name, description, url, createdAt, films: [{ key, title, year, position, note }] }]
+ *   likes  [{ key, title, year, likedAt }]
+ */
+export function readLetterboxdExtras(zipFiles) {
+  const lists = zipFiles
+    .filter(({ name }) => /(^|\/)lists\/[^/]+\.csv$/i.test(name) && !SKIPPED_FOLDERS.test(name))
+    .map(({ name, text }) => {
+      const list = readList(text);
+      return { ...list, name: list.name ?? name.split("/").at(-1).replace(/\.csv$/i, "").replace(/-/g, " ") };
+    });
+  const liked = zipFiles.find(({ name }) => /(^|\/)likes\/films\.csv$/i.test(name) && !SKIPPED_FOLDERS.test(name));
+  const likes = (liked ? parseCsv(liked.text) : [])
+    .filter((row) => row.Name)
+    .map((row) => {
+      const year = Number.parseInt(row.Year, 10) || null;
+      return { key: filmKey(row.Name, year), title: row.Name, year, likedAt: isoDate(row.Date) };
+    });
+  return { lists, likes };
+}
+
+/** How many lists, listed films and liked films a Letterboxd zip holds. */
 export function exportExtras(zipFiles) {
-  const lists = zipFiles.filter(({ name }) => /(^|\/)lists\/[^/]+\.csv$/i.test(name));
-  // A list file is a header block, a blank line, then Position,Name,Year,URL,… rows.
-  const listFilms = lists.reduce((total, { text }) => {
-    const at = text.search(/^Position,/m);
-    return total + (at < 0 ? 0 : parseCsv(text.slice(at)).length);
-  }, 0);
-  const liked = zipFiles.find(({ name }) => /(^|\/)likes\/films\.csv$/i.test(name));
-  return { lists: lists.length, listFilms, likedFilms: liked ? parseCsv(liked.text).length : 0 };
+  const { lists, likes } = readLetterboxdExtras(zipFiles);
+  return { lists: lists.length, listFilms: lists.reduce((total, list) => total + list.films.length, 0), likedFilms: likes.length };
+}
+
+/**
+ * Every Letterboxd diary entry, one per viewing (a rewatch is its own entry):
+ *   [{ key, sourceKey, watchedOn, rating, rewatch, tags }]
+ * sourceKey is the entry's own Letterboxd URI, so importing twice updates it.
+ */
+export function diaryLog(files) {
+  return files
+    .filter((file) => file.source === "letterboxd" && file.kind === "diary")
+    .flatMap((file) => file.rows)
+    .map((row) => ({
+      key: filmKey(row.Name ?? "", Number.parseInt(row.Year, 10) || null),
+      sourceKey: row["Letterboxd URI"]?.slice(0, 200) || null,
+      watchedOn: isoDate(row["Watched Date"]),
+      rating: toRating(row.Rating, "letterboxd"),
+      rewatch: /^yes$/i.test(row.Rewatch ?? ""),
+      tags: (row.Tags ?? "").split(",").map((tag) => tag.trim().slice(0, 100)).filter(Boolean).slice(0, 30),
+    }))
+    .filter((entry) => entry.watchedOn && entry.key.length > 1);
 }
 
 /** The bio from a Letterboxd profile.csv, if there is one. */

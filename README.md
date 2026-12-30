@@ -12,7 +12,7 @@
 - **Fluid Responsiveness**: Utilizes CSS `clamp()` functions across the board for typography and layout, ensuring a flawless layout from mobile screens to 4K monitors.
 - **Performance Optimized**: Implements route-level code-splitting (lazy loading), aggressive Suspense boundaries, and WebP image optimizations for minimal bundle sizes and fast First Contentful Paint (FCP).
 - **Modern Data Fetching**: Powered by SWR with `suspense: true` for concurrent, non-blocking requests and seamless skeleton loading states that prevent Cumulative Layout Shift (CLS).
-- **Secure Authentication**: Integrated with Auth0 to protect specific routes (e.g., Profile, Film Details, Compare Tool) while keeping discovery pages (Home, Search) public.
+- **Accounts**: sign in with Google or GitHub (Supabase Auth) to keep a watchlist, log and rate films, write reviews, and import your Letterboxd or IMDb history. Every other page works signed out.
 - **Accessible & Keyboard Friendly**: Features horizontal scroll primitives with keyboard navigation, clear `focus-visible` rings, and a `useReducedMotion` hook to respect user OS settings.
 
 ## 🛠 Tech Stack
@@ -21,7 +21,8 @@
 - **Styling**: Tailwind CSS v4 (Custom Design Tokens)
 - **Data Fetching**: SWR & Axios/Fetch
 - **Animations**: Framer Motion
-- **Authentication**: Auth0
+- **Accounts and data**: Supabase (Auth, Postgres with row-level security)
+- **Hosting**: Cloudflare Pages and Pages Functions (TMDB proxy, link previews)
 - **External API**: The Movie Database (TMDB) API
 
 ---
@@ -31,7 +32,7 @@
 ### Prerequisites
 - Node.js (v18+ recommended)
 - A [TMDB API Key](https://developer.themoviedb.org/docs/getting-started)
-- An [Auth0](https://auth0.com/) Tenant (for authentication features)
+- A [Supabase](https://supabase.com/) project (for sign-in and saved data)
 
 ### Installation
 
@@ -52,10 +53,9 @@
    cp .env.example .env
    ```
    *Required Variables:*
-   - `VITE_API_KEY`: Your TMDB API Key.
-   - `VITE_BASE_URL`: `https://api.themoviedb.org/3`
-   - `VITE_AUTH0_DOMAIN`: Your Auth0 tenant domain.
-   - `VITE_AUTH0_CLIENT_ID`: Your Auth0 client ID.
+   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`: your Supabase project.
+   - `TMDB_DEV_PROXY` (a deployed proxy, e.g. `https://cscope.akrishnasrikar.dev/api/tmdb`) or `TMDB_API_KEY`: where the dev server gets TMDB data. The key never reaches the browser.
+   - `VITE_GOOGLE_CLIENT_ID` (optional): shows Google's own sign-in button.
 
 4. **Start the development server:**
    ```bash
